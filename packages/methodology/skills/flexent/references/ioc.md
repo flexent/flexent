@@ -13,17 +13,20 @@ Every Flexent app is wired by mesh-ioc. A `Mesh` is a container: a map from serv
 
 | Binding | Call | Resolves to | Use it for |
 |---------|------|-------------|------------|
-| Service | `mesh.service(OrderStorage)`, `mesh.service(Mailer, SmtpMailer)` | one instance per mesh, created on first resolve | everything with behavior |
-| Constant | `mesh.constant(ImportSource, source)` | the value exactly as given | inputs the container can't construct |
+| Service | `mesh.service(OrderStorage)`, `mesh.service(Mailer, SmtpMailer)` | one instance per binding, created on first resolve | services constructed by the mesh |
+| Constant | `mesh.constant(ImportSource, source)` | the bound value, subject to mesh middleware | inputs the container can't construct |
 | Alias | `mesh.alias(EventProducer, PostgresEventProducer)` | whatever the other key resolves to: the same instance | one instance under two keys |
 | Scope | `mesh.scope(ImportScope)` | a provider that creates child meshes | see [Scopes](#scopes) |
 
 ### Services
 
 - **A service has a constructor with no arguments.** Its state lives in its fields and its collaborators come from `@dep()`. A class that needs constructor arguments isn't a service: it's an entity or a connected instance, created with `new`.
-- **One instance per mesh.** A service is created on first resolve and cached in the mesh that holds its binding. Bound in the app mesh, it's an app singleton. Bound in a scope, there's one per scope instance.
-- **Dependencies resolve lazily**, on first access, so circular dependencies work. Give both sides of a cycle an explicit key (`@dep({ key: 'OrderService' })`), because module load order can leave one inferred type undefined.
-- **The mesh is attached before the constructor runs,** so `@dep()` fields work there. Keep constructors light anyway: no I/O, no awaiting.
+- **One instance per service binding.** A service is created on first resolve and cached in the mesh that holds its binding. Bound in the app mesh, it's an app singleton. Bound in a scope, there's one per scope instance.
+- **Dependencies resolve on first access.** In a cycle, defer that access until
+  both constructors have returned. An explicit key such as `@dep({ key: 'OrderService' })`
+  avoids relying on inferred metadata for the key. Also check for a runtime
+  import cycle when the compiler emits decorator metadata.
+- **For mesh-created services, the mesh is available during construction,** so `@dep()` fields work there. Keep constructors light anyway: no I/O, no awaiting.
 
 ### Constants
 
@@ -33,16 +36,15 @@ Bind a constant for something the container can't construct:
 - values built outside the container: decoded config, an SDK client, process arguments;
 - fixtures in a test mesh.
 
-Key a constant by a class whenever there is one, so `@dep()` infers it and the value is type-checked. Never bind a constant for something that could be a service.
+Use a class key for a constant when callers inject that class. Use a service
+binding when the mesh should construct and own the instance.
 
 ### Aliases
 
-An alias redirects one key to another in the same mesh, so both resolve to one instance. Use it in two cases:
+An alias redirects one key to another in the same mesh, so both resolve to one instance. For example:
 
 - **One implementation answers to two keys.** `mesh.service(PostgresEventProducer)` plus `mesh.alias(EventProducer, PostgresEventProducer)` lets callers depend on either, and both get the same instance. Binding `mesh.service(EventProducer, PostgresEventProducer)` as well as `PostgresEventProducer` would create two.
 - **A test replaces a service with a fake it wants to inspect.** `mesh.service(FakeMailer)` plus `mesh.alias(Mailer, FakeMailer)`: the code under test gets the fake through `Mailer`, and the test resolves `FakeMailer` to read what it recorded.
-
-An alias is not a rename, and not a compatibility shim for an old key.
 
 ## Injecting
 
@@ -82,28 +84,19 @@ The owner handles creation, storage and teardown. `mesh.connect` also attaches o
 
 ## Scopes
 
-Every mesh is a scope. The app mesh is the composition root, and a child mesh holds the services of one instance with its own lifecycle. A scope is a relatively heavy construct, so first check whether a connected instance will do.
+Every mesh is a scope. The app mesh is the composition root, and a child mesh holds the services of one instance with its own lifecycle. Choose a child mesh when several services need the same per-instance bindings.
 
 ### Connect or scope?
 
 - **One instance that needs `@dep()` and has an owner:** `mesh.connect`.
-- **Several classes (three or more) sharing state bound to one lifecycle instance:** a scope.
+- **Three or more classes sharing state for one lifecycle:** usually create a
+  child mesh. For example, bind the current import once for its reader,
+  validator and writer. If only the reader needs that state, keep it there.
 - **One or two classes with per-instance state:** a plain object, or a field on their owner.
 
-Anything that isn't a lifecycle instance is never a scope: one entity, one DTO, a loop iteration, a helper object.
-
-### When to use a scope
-
-The units that justify a scope:
-
-| Unit | Scope | Created by |
-|------|-------|------------|
-| An HTTP request | `HttpScope` | `HttpServer` |
-| A WebSocket client connection | `WsScope` | the WebSocket server |
-| A session or lease that outlives a request (an editing session, a long import) | `ImportScope` | the manager that owns the session |
-| A spawned process, or a group of processes with their supporting services (a worker process, its launcher and its log pipe) | `WorkerProcessScope` | the pool that owns the processes |
-
-The creator is whoever owns the lifecycle: the server (request, connection), a pool or manager (process, session), or, on the frontend, a manager.
+Create the scope where its lifetime begins. For example, an HTTP server creates
+one for a request, and a process pool creates one for a worker. That owner is
+also responsible for teardown.
 
 ### Writing a scope
 
@@ -140,7 +133,8 @@ async startImport(source: ImportSource) {
 }
 ```
 
-- When the scope must be overridable, register it under a string key with a factory: `mesh.scope('HttpScope', () => this.createHttpScope())`, injected with `@scope('HttpScope')`.
+- When the app supplies a custom scope factory, forward its parent argument
+  if callers can choose a parent. Inject the same key used for registration.
 - The provider takes an optional parent (`this.createImportScope(parentMesh)`). Without one, the scope's parent is the mesh that holds the registration.
 - Bind per-instance inputs as constants right after creating the scope and before resolving anything (`scope.constant(HttpContext, ctx)`). Prefer a class key over a string key.
 - Scoped services use `@dep()` like any other. Dependencies point outward only: a scoped service may depend on app services, and an app service never depends on a scoped one.
@@ -149,6 +143,7 @@ async startImport(source: ImportSource) {
 
 ### Smells
 
-- An app-scoped service holding `Map<id, State>` is a missing scope only when several collaborators each need that state. When one service owns the map, the map is fine.
+- An app-scoped service holding `Map<id, State>` can indicate a missing scope when three or more collaborators share each entry’s lifetime. When one service owns the map, the map is fine.
 - `new XScope(this.mesh)` from an injected `Mesh` bypasses the composition root. Use `@scope()`.
-- Several `new Child(this)` plus `mesh.connect(…)` calls wiring children through a parent fake a scope. Bind the parent's inputs as constants in a scope, and let the children `@dep()` each other.
+- If children take their parent only to reach the same per-instance services,
+  apply the scope criteria above. Bind those services where the lifetime begins.

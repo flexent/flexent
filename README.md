@@ -38,7 +38,7 @@ While there is no silver bullet, Flexent embraces universal ideas that have surv
 
 > Instead of thousands of words,
 
-The following snippets show the feel of a Flexent application. They follow the methodology: one class per module, a directory per role, and schemas at every boundary.
+The following snippets show the feel of a Flexent application. They follow the methodology: one class per module by default, a directory per role, and schemas at every boundary.
 
 ### Node.js backend
 

@@ -1,6 +1,6 @@
 # Backend
 
-The backend runs on `@flexent/stack-backend` and mesh-ioc. The same structure works on Node (with Postgres) and on Cloudflare Workers (with D1).
+These examples use the Node.js `@flexent/stack-backend` composition root.
 
 ## Composition
 
@@ -9,12 +9,11 @@ The backend runs on `@flexent/stack-backend` and mesh-ioc. The same structure wo
 ```ts
 export class App extends BaseApp {
 
-    @dep() private pg!: PostgresDb;
-
     constructor() {
         super();
         this.mesh.service(PostgresDb);
         this.mesh.service(OrderStorage);
+        this.mesh.service(PostgresEventProducer);
         this.mesh.alias(EventProducer, PostgresEventProducer);
         this.mesh.scope(ImportScope);
     }
@@ -22,20 +21,19 @@ export class App extends BaseApp {
 }
 ```
 
-Directory roles for backends are in [Conventions](./conventions.md#directories): `global/`, `scoped/`, unit directories, `storage/`, `schema/`, `domains/`, `events/`, `helpers/`.
-
 ## Contracts
 
-- Every request body and every row read back from storage is decoded by a schema.
-- Authorization happens once, in the scoped auth context. Downstream services trust the principal they're handed.
-- Entity schemas use `T | null` for absent persisted fields. Update specs use `field?: T`, plus `| null` only to clear a nullable field.
-- Errors are `@flexent/errors` classes with a status.
-
-## Storage
-
-- One `XStorage` class per entity. It owns the entity's table or collection, its queries and its record-to-entity conversion.
-- Query building for an entity is part of its storage, or of a query entity the storage owns, never a helper module shared by several storages.
+- Apply the [application contract rules](./rules.md#application-contracts) to
+  configuration, stored records and protocol payloads. Derive a schema's list
+  of allowed enum values from the enum.
+- Decode each request body and each row read from storage at its boundary.
+- Authenticate the caller in the request-scoped auth context. Authorize each protected operation for its action and resource. Downstream code can rely on a decision that covers that same operation.
+- At an HTTP boundary, use the status-bearing `@flexent/errors` classes for
+  failures the endpoint needs to communicate. Keep HTTP status decisions in
+  the transport layer.
 
 ## Protocols
 
-Shared request and response shapes live in a `proto` package (for example `@acme/proto`): domain interfaces and schemas, imported by both the server and the frontend. The server implements them, and the frontend gets a typed client.
+For a protocol shared by a server and client, put the request and response
+interfaces and schemas in the protocol package (for example, `@acme/proto`).
+Both sides import that contract. Keep server handlers in the server package.

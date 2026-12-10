@@ -4,7 +4,6 @@ const DEFAULT_ALLOW = ['create', 'decode'];
 /**
  * Static members from the Flexent methodology.
  * Statics escape IoC, so they're kept to named constructors (`create`, `decode`).
- * `XCatalog` classes, the registries of kinds, are the one static-only exception.
  */
 export const staticMembers = {
     meta: {
@@ -38,9 +37,6 @@ export const staticMembers = {
         const allowed = [...allow].map(name => `\`${name}\``).join(', ') || 'nothing';
         const checkClass = node => {
             const className = node.id?.name ?? 'anonymous class';
-            if (className.endsWith('Catalog')) {
-                return;
-            }
             for (const member of node.body.body) {
                 checkMember(context, member, {
                     allow,

@@ -10,9 +10,6 @@ ruleTester.run('static-members', staticMembers, {
             code: 'class Project { static create() {} static decode() {} save() {} }',
         },
         {
-            code: 'class EffectCatalog { static kinds = []; static getEffect() {} }',
-        },
-        {
             code: 'class Project { static fromYaml() {} }',
             options: [{ allow: ['fromYaml'] }],
         },
@@ -21,6 +18,13 @@ ruleTester.run('static-members', staticMembers, {
         },
     ],
     invalid: [
+        {
+            code: 'class EffectCatalog { static kinds = []; static getEffect() {} }',
+            errors: [
+                { messageId: 'staticField' },
+                { messageId: 'staticMethod' },
+            ],
+        },
         {
             code: 'class PricingManager { static computeTotal() {} }',
             errors: [{ messageId: 'staticMethod' }],

@@ -12,7 +12,7 @@ const ruleTester = new RuleTester({
 ruleTester.run('catch-error', catchError, {
     valid: [
         {
-            code: 'try { run(); } catch (error: any) { log(error?.message); }',
+            code: 'try { run(); } catch (error: any) { logger.error("Run failed", { error }); }',
         },
         {
             code: 'try { run(); } catch { fallback(); }',

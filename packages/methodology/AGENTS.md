@@ -1,46 +1,75 @@
 # Flexent methodology
 
-This repository follows the Flexent methodology: OOP-first code guidelines for TypeScript, Vue and mesh-ioc. Read what's around you and match it. Never invent a new approach where a local one exists.
+Flexent projects use these conventions for TypeScript, Vue and mesh-ioc.
+Follow project-specific rules first. Within their scope, microconventions take
+precedence over general rules. Before adding code, check what belongs in that
+file, directory and package. If the convention needs to change, explain why
+and change the convention itself.
+The `flexent` skill explains the conventions and includes a structure checker.
 
-These are the always-on rules. The `flexent` skill (installed under `.agents/skills/flexent`) has the full rule set, the reasoning, the conventions and a structure checker. Project-specific rules live in this file's own sections and in project skills, and they win inside the project.
+## Objects and modules
 
-## Always
+- Keep state in fields. Inject collaborators through the container.
+  Method arguments hold the values a caller chooses for that call.
+  Read configuration through an injected dependency.
+- Keep a class's internal steps private, even when they do not read `this`.
+  Put operations on an entity, record or file format with the class that owns it.
+  Value types and generic utilities can have function modules.
+- By default, put each class in its own `PascalCase.ts` module.
+  When a package groups its error classes in `errors.ts`, add related errors
+  there. Keep top-level functions in separate modules. Group modules by role.
+- A class needs state, collaborators or a lifecycle.
+  Reserve static members for the named constructors `create` and `decode`.
+- Dependencies point from apps toward framework, domain and utility packages.
+  Keep domain code independent of UI, transport and storage implementations.
+- Name action methods with a verb and an object.
+  Use `remove` for collection membership and `delete` for destroying an entity.
+  Avoid trailing prepositions such as `pathFor`.
+- At the fourth similar call site, usually extract the shared behavior.
+  Keep the implementations separate if they change for different reasons.
 
-- **Keep the three kinds of input apart.** State lives in fields, dependencies come from the container (`@dep()` in Node, `dependency(this, X)` in Vite), and arguments are only what the caller decides on each call.
-- **Put code where its subject lives.** A class's own steps are its methods, private even when they don't use `this`. Code about an entity, record or format goes to the class that owns it, or to the missing entity you create for it. Only value types (`Box`, `Money`) and generic code (`slug.ts`) get helper modules.
-- **Give each class module one class, named after the file** (`PascalCase.ts`), and each directory one role: `managers/`, `controllers/`, `views/`, `components/`, `pages/`, `global/`, `storage/`, domain families (`exporters/`), `schema/`, `helpers/`.
-- **Point dependencies down:** apps → framework packages → domain packages → utility packages. Domain packages are framework-free.
-- **Keep one source of truth per fact.** A setting has the shape its schema or form produces, and its defaults are declared there once.
-- **Decode at the boundary.** Storage, files, the clipboard and HTTP input are `unknown` until a schema decodes them. Past the boundary, trust the types.
-- **Copy at boundaries.** Instances deep-copy what they're given and hand out copies (`toData()`).
-- **Prefer fewer entities, layers, branches and arguments.** Abstract on the fourth similar call site, not before.
-- **Test the public contract.**
-- **Read thrown errors as `catch (error: any)`** and `error?.message`.
-- **Name methods as verb plus object** (`openNote`, `deleteNote`). `remove` takes an element out of a list, and `delete` destroys an entity.
-- **Fix lint errors.** A long-method warning means the method has two jobs.
-- **Fix inconsistencies you notice**, or add them to `TODO.md`. When two ways exist, follow the dominant one.
-- **Run `tsc -b`, the linter and the package tests before reporting done.**
+## Data and contracts
 
-## Never
+- Give each fact one owner. Store settings in the shape their schema or form
+  produces, and declare defaults there once.
+- Treat storage, files, clipboard contents and HTTP input as `unknown`.
+  Decode at the boundary. Move repeated checks on the shape of the data into
+  its producer. Check mutable conditions at the time of the operation.
+- Declare application contracts as named interfaces with explicit fields and
+  literal schemas. Use enums for fixed values. Simple `interface … extends`
+  is the supported way to compose contracts. Keep unions (including
+  discriminated unions), intersections, mapped types and conditional types
+  out of the application domain.
+- Use `catch (error: any)`. When reporting a failure, give the logger an
+  operation-specific message and `{ error }`. When recovery depends on what
+  failed, check `error?.name`, `error?.code` or `error?.status`.
+  Use `catch {}` when the thrown value is unused.
 
-- **Never mix top-level functions and classes in one module.**
-- **Never write a static** other than `create` and `decode`, except in an `XCatalog` registry. A static-only class is a missing entity: give it state, don't turn it into helpers.
-- **Never write a one-method class with no fields.** A class needs state, collaborators or a lifecycle.
-- **Never move a private method out of its class, or make it public, so a test can reach it.**
-- **Never write a helper whose subject the app owns.** `order-items.ts`, `user-info.ts` and `cart-utils.ts` name their owner: the code goes there.
-- **Never read collaborators from a static, a module global or `process.env` in place.**
-- **Never mirror a fact in a second shape, or restate its defaults.**
-- **Never write defensive guards against your own contracts**, or speculative features, flags and options.
-- **Never fake English with Of/For names** (`idsOf`, `pathFor`). Name the value.
-- **Never collapse multi-key object literals onto one line.**
-- **Never use `<script setup>` or composables.** Use the Vue Options API.
-- **Never introduce a third way of doing something.**
-- **Never commit unless asked.** Use Conventional Commits (`type: short summary`).
+## Lifetimes and Vue
 
-## When
+- When three or more classes share state for one request, connection, session
+  or process, a child mesh is the usual choice. Register it with `mesh.scope()`
+  and create it through an injected `@scope()` provider. Use `mesh.connect()`
+  for a single owned instance that needs dependencies.
+- Use the Vue Options API. Keep application state in managers and per-instance
+  state in controllers created by a manager. Use classes for logic that would
+  otherwise live in a composable.
+- Views, layouts and their screen-specific partials can inject managers.
+  Shared components use props and events. Keep route views thin by extracting
+  a child when a region has a distinct responsibility.
+- Sequence actions involving several managers in a coordinating manager.
+  Managers call one another explicitly and do not watch one another.
+- Lazy-load optional frontend features with expensive dependencies. Use
+  `markRaw` for library instances that need to keep their original identity.
+- Use block markup with text and interpolations on their own indented lines.
+  Use a role-named PascalCase class on layout wrappers and a `span` for text
+  that belongs inside a sentence or heading.
 
-- **When three or more classes share state bound to one lifecycle instance** (request, connection, session, spawned process), use a scope: a `<Unit>Scope extends Mesh`, registered with `mesh.scope()` and created through an injected `@scope()` provider. Otherwise keep a plain object, a field on the owner, or an instance the owner connects with `mesh.connect`.
-- **When frontend logic needs state**, put it in a class: an app-scoped `@provide`d manager, or a controller a manager creates with `mesh.connect`. Views inject managers and never construct controllers. Components use props and events only. Pages are thin.
-- **When one action touches several managers**, a coordinating manager sequences them. Managers never watch each other.
-- **When a library is heavy**, load it lazily and store its instances with `markRaw`. Never persist them.
-- **When every caller re-checks the same preconditions**, move the check into the producer.
+## Checks and changes
+
+- Write multi-property object literals across several lines.
+- Test public behavior. Keep private methods private when writing tests.
+- Fix lint findings. For a long method, look for a step with a distinct job.
+  Run `tsc -b`, lint and the tests of each touched package.
+- Fix inconsistencies within the change or record them in `TODO.md`.
+  Commit only when asked, using Conventional Commits (`type: short summary`).

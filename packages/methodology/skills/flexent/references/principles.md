@@ -1,50 +1,43 @@
 # Principles
 
-These are the values. [Conventions](./conventions.md) and [Rules](./rules.md) apply them to specific situations. When nothing there settles a question, come back here.
-
 ## Objects own behavior
 
-Software made only of functions works, but every function then gets three different things through one parameter list:
+In Flexent, a method signature tells the reader what varies from call to call.
 
-| Kind | What it is | Where it lives in Flexent |
-|---|---|---|
-| **State** | the context the call works on, which outlives the call | fields, read through `this` |
-| **Arguments** | what the caller decides on each call. The call means nothing without them: `zoom(factor)`, `deleteNote(id)` | parameters |
-| **Dependencies** | the environment, configured once for many calls: storage, config, a logger, another service | the IoC container |
+| Input | Example | Where it lives |
+|-------|---------|----------------|
+| State that survives a call | The open document | An instance field |
+| A choice the caller makes | The ID passed to `deleteNote(id)` | A parameter |
+| A collaborator configured for the service | Storage or a logger | A container binding |
 
-When all three travel as parameters, they blur. A logger rides next to a zoom factor, a spec gets threaded through five calls, and a signature grows to a dozen arguments. A class keeps them apart: it gives the functions a namespace and a shared context (`this`), and the container gives them their environment. What's left in the signature is what the caller decides. Contracts and separation of concerns start from that distinction.
-
-Plain functions still have their place: value types like vectors, boxes and money, and generic code like slugs and cookie parsing. Statics have none. They're functions that escape the container.
-
-## The subject decides the home
-
-Every function has a subject: the thing it reads, checks, converts or computes. The subject decides where the function lives. A class's own steps are its methods. Code about something the app owns (an entity, a record, a format) belongs to that thing's owner. Only value types and generic code get helper modules. The decision table is in [Rules](./rules.md#where-code-goes).
+A class keeps its state and behavior together. A test mesh can supply different
+collaborators without changing the callers. Operations on values and generic
+utilities also have a place. See [Where code goes](./rules.md#where-code-goes).
 
 ## One source of truth per fact
 
-Every piece of data has exactly one owner and one shape. A setting is stored in the shape its schema or form produces. A default is declared once, in that schema or form. An instance owns its data outright: two owners of one object is a bug that hasn't happened yet.
+Identify which object can change a fact and where its default is defined.
+Derive other representations from that owner. For example, compute a display
+label from the stored setting so the two cannot drift apart.
 
 ## Contracts carry invariants
 
-Make illegal states hard to represent, then trust them. Decode untrusted input once, at the boundary. If every caller re-checks the same preconditions, move the check into the producer. Don't guard against your own contracts.
+A decoder gives callers a value they can use or an error they can handle.
+Checks about mutable conditions, such as whether a user still has access,
+belong where the decision is made.
 
-## Fewer is better
+## Consistency
 
-Minimize, in this order: entities, layers, branches, arguments, mutable state, public members, exported symbols, lines, and words in names. Long methods, long lines, many arguments and nested branches are design smells: fix the design, not the formatting. Never add speculative abstractions, flags or options.
-
-## Consistency beats cleverness
-
-Local precedent wins. When there are two ways, follow the dominant one and clean up the other if it's safe. Never introduce a third. Consistency is structural as well as cosmetic: the same ownership boundaries, composition patterns, error paths and directory roles.
-
-## Fix drift on sight
-
-If you notice an inconsistency, fix it, or write it down in `TODO.md`. Leaving it silently in place is how codebases rot.
+Read nearby modules before choosing a pattern. Prefer the established approach
+when it satisfies the contract. Keep entities, layers and options to those
+needed by current callers.
 
 ## Projects extend Flexent
 
-Flexent is the shared default. A project adds what's specific to it, such as its domain, rendering stack, design system or app shapes, in two places:
+Record project-wide exceptions and domain rules in the project's `AGENTS.md`.
+Put longer recipes and reference material in a project skill under
+`.agents/skills/<project>/`. Project instructions take precedence.
 
-- **its own section of `AGENTS.md`** for rules that always apply;
-- **a project skill** (`.agents/skills/<project>/`) for recipes and reference material that agents load on demand.
-
-Inside that project, its own rules win over Flexent's. They extend the methodology: they don't fork it, and they don't restate it.
+Before adding a shared rule, name a decision it changes in another codebase
+and the condition that makes it apply. Keep product behavior and architecture decisions whose answers depend on
+the application in the project that owns them.

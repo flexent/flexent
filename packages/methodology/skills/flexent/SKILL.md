@@ -5,61 +5,47 @@ description: Flexent methodology, the code guidelines for TypeScript, Vue 3 Opti
 
 # Flexent methodology
 
-Flexent is a small set of conventions that keeps OOP-first TypeScript codebases coherent. The project's `AGENTS.md` carries the always-on rules. This skill adds the reasoning, the full rule set, the details and a checker.
+Read the project's `AGENTS.md` for the always-on rules and local overrides.
+Use the references below for decisions that need examples or more detail.
 
 ## References
 
 | Page | What it settles |
 |------|-----------------|
-| [principles.md](references/principles.md) | The values behind every rule, and how projects extend Flexent |
+| [principles.md](references/principles.md) | Ownership, invariants and which rules belong in a project |
 | [conventions.md](references/conventions.md) | Names, suffixes, module kinds, directories, layers, package layout |
-| [rules.md](references/rules.md) | Always, Never, When and When not, plus where code goes |
+| [rules.md](references/rules.md) | State, code placement and worked examples |
 | [frontend.md](references/frontend.md) | Vue apps: composition, managers, controllers, views, components, reactivity |
-| [backend.md](references/backend.md) | Backend composition, contracts, storage, protocols |
+| [backend.md](references/backend.md) | Backend composition, contracts and protocols |
 | [ioc.md](references/ioc.md) | mesh-ioc: keys, services, constants, aliases, injection, connected instances and scopes |
 | [style.md](references/style.md) | Formatting, errors, comments, tests, commits, lint rules |
 
-## Workflow: writing or changing code
+## Writing or changing code
 
-1. **Orient.** Read the project `AGENTS.md`, any project skill it points to, and two or three neighbouring modules in the directory you're about to touch. Local precedent wins, and you never introduce a third way.
-2. **Place it.** Find the subject of what you're adding and follow [Where code goes](references/rules.md#where-code-goes). Then pick the module kind and directory from [conventions.md](references/conventions.md).
-3. **Own the data.** Before writing any state, find its one owner and one shape. Decode untrusted input once, and copy at boundaries ([rules.md](references/rules.md#state)).
-4. **Write it in the house style** ([conventions.md](references/conventions.md#names), [style.md](references/style.md)).
-5. **Check before you report done:**
-   - type-check (`tsc -b`),
-   - lint (`eslint`), and fix what it reports instead of suppressing it,
-   - run the tests of every package you touched,
-   - run `node <this-skill>/scripts/check-structure.mjs <dir>` on the directories you touched, and fix findings you introduced.
+1. Read the project instructions and nearby modules. Identify any
+   microconvention that governs the proposed file, directory or package.
+2. Identify the owner of the data and the operation. Use the
+   [placement table](references/rules.md#where-code-goes) if ownership is unclear.
+3. Match the directory, module kind and naming conventions of the owner.
+4. Type-check, lint and run the tests for the packages you changed.
+   Run `node <skill-directory>/scripts/check-structure.mjs <changed-directory>`
+   and fix any structural findings introduced by the change.
 
-## Workflow: auditing a codebase
+## Auditing a codebase
 
-1. Run `scripts/check-structure.mjs` at the repository root to list module-kind and directory-role drift.
-2. Read the managers or services and the persisted formats. Look for ownership bugs: two shapes of one fact, hand-written field parsing, live references handed across instances, and mutation inside `computed`.
-3. Look for god-classes: a class that is at once a store, a persistence layer, a renderer and an engine.
-4. Look for object smells: statics other than `create`/`decode`, data clumps threaded through calls, one-method classes with no fields, collaborators read from globals, and [misplaced helpers](references/rules.md#signs-of-a-misplaced-helper).
-5. Report findings ranked by risk. Fix only what was asked, and add the rest to the project's `TODO.md`.
+1. Run the structure checker against the review target. It checks TypeScript
+   module names and class/function placement. Inspect ownership, dependencies
+   and Vue roles separately.
+2. Trace a stored value from its decoder through its consumers. Look for
+   duplicated defaults, competing owners and mutations inside computed properties.
+3. Inspect classes that combine persistence, rendering or orchestration.
+   Check whether their operations belong to different owners.
+4. Check for collaborators read from globals and
+   [misplaced helpers](references/rules.md#signs-of-a-misplaced-helper).
+5. Rank findings by risk. Fix issues within scope and record others in `TODO.md`.
 
-## Workflow: refactoring helpers
+## Refactoring helpers
 
-Revisit `helpers/` when asked, or when a change touches a helper's callers.
-
-1. List each helper function with its subject and its call sites.
-2. Move it by its subject (see [Where code goes](references/rules.md#where-code-goes)):
-   - only one class calls it as part of its job: make it a private method on that class;
-   - its subject is an entity, record or format of the app: make it a method on the class that owns that thing, or create the missing entity when several helpers share the subject;
-   - it's generic and another package needs it: move it to the utility package.
-3. Leave value types (`money.ts`, `box.ts`) and generic code where they are.
-4. Move tests with the code: a test of a former helper now goes through the owner's public API.
-5. Keep behavior identical, run the tests, and delete helper modules that end up empty.
-
-## Picking the right piece
-
-| You need | Use | Reference |
-|----------|-----|-----------|
-| App-wide frontend state or actions | `@provide('x')` manager, bound in `App.ts` | [frontend.md](references/frontend.md#managers) |
-| Several live instances of one stateful frontend thing | Controller, created by a manager with `mesh.connect` | [frontend.md](references/frontend.md#controllers) |
-| One backend instance with a few `@dep()`s | Connected instance, owned by a manager | [ioc.md](references/ioc.md#connected-instances) |
-| Several classes sharing a request, connection, session or process | `XScope extends Mesh`, created through `@scope()` | [ioc.md](references/ioc.md#scopes) |
-| An HTTP or WebSocket backend | `@flexent/stack-backend` | [backend.md](references/backend.md) |
-| A registry of kinds | `XCatalog` | [conventions.md](references/conventions.md#module-kinds) |
-| Rules or recipes specific to one project | That project's `AGENTS.md` section or project skill | [principles.md](references/principles.md#projects-extend-flexent) |
+Identify each helper's subject and callers, then use the placement table.
+After moving behavior, exercise it through the owner's public API.
+Remove empty modules and verify the existing behavior with the package tests.

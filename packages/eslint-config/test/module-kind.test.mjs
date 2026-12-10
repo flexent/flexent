@@ -7,6 +7,10 @@ const ruleTester = new RuleTester();
 ruleTester.run('module-kind', moduleKind, {
     valid: [
         {
+            filename: 'errors.ts',
+            code: 'export class ClosedError extends Error {}\nexport class TimeoutError extends Error {}',
+        },
+        {
             filename: 'UserManager.ts',
             code: 'export class UserManager {}',
         },

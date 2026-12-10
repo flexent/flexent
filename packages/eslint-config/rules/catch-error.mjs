@@ -1,7 +1,6 @@
 /**
  * Thrown errors from the Flexent methodology.
- * A catch clause reads its error as `catch (error: any)` and `error?.message`, or omits the binding.
- * Narrowing it (`error: unknown`, `instanceof Error`) adds ceremony without making the code safer.
+ * The binding name lets callers pass the original thrown value to the logger as `{ error }`.
  */
 export const catchError = {
     meta: {
@@ -11,8 +10,7 @@ export const catchError = {
         },
         schema: [],
         messages: {
-            catchError: 'Read thrown errors as `catch (error: any)` and `error?.message`, ' +
-                'or omit the binding (`catch {}`) when the error is unused.',
+            catchError: 'Use `catch (error: any)`, or `catch {}` when the thrown value is unused.',
         },
     },
     create(context) {
