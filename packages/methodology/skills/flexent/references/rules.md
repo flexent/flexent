@@ -9,6 +9,6 @@
 ## Decode application data
 
 - Decode external data as `unknown`. Define concrete interfaces, field schemas and optionality at the boundary.
-- Model a small set of dependent fields with an enum and optional fields. Check their combination after decoding.
+- Model a small set of dependent fields with a string literal union or enum and optional fields. Check their combination after decoding.
 - For distinct payload formats, decode the kind and opaque payload, then decode the payload with the selected schema. Reject unknown kinds.
 - Keep mapped and conditional types inside specialized library implementations. Spell out application request and response fields at their use site.

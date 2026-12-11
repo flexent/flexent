@@ -5,6 +5,17 @@ const MANIPULATORS = new Set([
     'Pick', 'Readonly', 'Record', 'Required', 'ReturnType', 'ConstructorParameters',
 ]);
 
+function unionMembers(node) {
+    return node.type === 'TSUnionType' ? node.types.flatMap(member => unionMembers(member)) : [node];
+}
+
+function allowsUnion(node) {
+    const values = unionMembers(node).filter(member =>
+        member.type !== 'TSNullKeyword' && member.type !== 'TSUndefinedKeyword');
+    return values.length <= 1 || values.every(member =>
+        member.type === 'TSLiteralType' && typeof member.literal.value === 'string');
+}
+
 export const applicationModule = {
     meta: {
         type: 'problem',
@@ -22,7 +33,12 @@ export const applicationModule = {
             messageId: 'type',
         });
         return {
-            'TSUnionType, TSIntersectionType, TSConditionalType, TSMappedType, TSIndexedAccessType': reportType,
+            TSUnionType(node) {
+                if (node.parent.type !== 'TSUnionType' && !allowsUnion(node)) {
+                    reportType(node);
+                }
+            },
+            'TSIntersectionType, TSConditionalType, TSMappedType, TSIndexedAccessType': reportType,
             'TSTypeOperator[operator="keyof"]': reportType,
             TSTypeReference(node) {
                 if (MANIPULATORS.has(node.typeName.name)) {

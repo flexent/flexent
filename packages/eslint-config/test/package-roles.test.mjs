@@ -111,6 +111,22 @@ describe('workspace package conventions', () => {
         await expectViolation(base + 'domains/helper.ts', cls, 'flexent/peer-domain/module');
     });
 
+    it('allows nullable values and string choices in application contracts', async () => {
+        const path = 'frontend/site/src/managers/SelectionManager.ts';
+        for (const type of [
+            'Item | null', 'undefined | Item', 'Item | null | undefined',
+            '\'new\' | \'open\'', '\'new\' | (\'open\' | \'closed\') | null', 'null | undefined',
+        ]) {
+            assert.deepEqual(await findings(path, `type Selection = ${type};`), [], type);
+        }
+        for (const type of [
+            'Item | Other', '(Item | Other) | null', '\'open\' | number | undefined',
+            '1 | 2', 'Pick<Item, "id"> | null', 'Array<Item | Other> | null',
+        ]) {
+            assert.deepEqual(await findings(path, `type Selection = ${type};`), ['flexent/application-module/type'], type);
+        }
+    });
+
     it('keeps strict application rules out of specialized libraries', async () => {
         const sample = 'export class Item { withTitle() {} pathFor() {} }\ntype Title = Pick<Item, "pathFor">;';
         assert.deepEqual(await findings('packages/geometry/src/main/Item.ts', sample), []);

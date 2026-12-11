@@ -35,9 +35,9 @@
 - Register services with argument-free constructors. Inject with `@dep()` in Node or `dependency(this, Key)` in Vite. Read configuration through an injected dependency.
 - Use aliases for two keys that resolve to one instance. Connect an owned instance with constructor inputs. Create a child mesh for shared per-request, connection or session state. Follow the [IoC examples](skills/flexent/references/ioc.md).
 - Treat files, network input, storage and clipboard data as `unknown`. Decode once at the boundary. Define defaults in the schema or form. Check mutable conditions at the time of the operation.
-- Write explicit fields on named interfaces. Use enums for fixed values and simple interface extension for specialization.
-- Keep `Pick`, `Omit`, `Parameters`, `ReturnType`, mapped types, conditional types, unions and intersections out of application code. Keep type manipulation inside specialized libraries that implement generic APIs.
-- Preserve optional fields end to end. Declare absent fields with `?`. Preserve null when an existing external contract requires it.
+- Write explicit fields on named interfaces. Use string literal unions or enums for fixed string choices and simple interface extension for specialization.
+- Keep `Pick`, `Omit`, `Parameters`, `ReturnType`, mapped types, conditional types, intersections and unions of different value shapes out of application code. Keep type manipulation inside specialized libraries that implement generic APIs.
+- Preserve optional fields end to end. Declare absent fields with `?`. Use `T | null` or `T | undefined` when a value can be absent, including a union of string literals.
 - Use `catch (error: any)` or `catch {}`. Log an operation-specific message with `{ error }`. Branch on `error?.name`, `error?.code` or `error?.status` only when recovery differs.
 
 ## Package microconventions

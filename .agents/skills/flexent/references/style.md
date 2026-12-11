@@ -5,7 +5,7 @@
 - `flexent/protocol-package` checks the source allowlist, model/schema and interface/domain pairs, inline envelopes, literal method/event definitions and protocol assembly.
 - `flexent/error-module` checks the filename-matched subclass, inherited constructor and name, and error re-exports.
 - `flexent/peer-domain` checks the server source root, implementation modules and direct service registrations. Review dynamic bindings and test peer isolation with two scopes.
-- `flexent/application-module` rejects application type manipulation, dangling prepositions, fluent `withX` methods and top-level functions outside helpers.
+- `flexent/application-module` rejects application type manipulation, dangling prepositions, fluent `withX` methods and top-level functions outside helpers. It allows nullable or possibly undefined values and unions of string literals.
 - The package rules match conventional workspace paths. Enable the corresponding rule for custom workspace paths in the project config. Match protocol tests as well as production sources.
 - `flexent/module-kind` checks class filenames and mixed declarations. The stricter error and domain rules apply inside their directories.
 - `flexent/static-members` reserves static members for named constructors. `flexent/max-params` limits undecorated parameters to four.
