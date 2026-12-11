@@ -1,6 +1,6 @@
 {
     "name": "@flexent/ensemble",
-    "version": "2.25.1",
+    "version": "2.26.0",
     "description": "YAML-driven process manager for local development",
     "author": "Boris Okunskiy",
     "license": "MIT",
@@ -20,7 +20,7 @@
         "test": "NODE_ENV=test mocha"
     },
     "dependencies": {
-        "@flexent/errors": "^2.25.1",
+        "@flexent/errors": "^2.26.0",
         "airtight": "^5.7.2",
         "commander": "^15.1.0",
         "yaml": "^2.8.0"
