@@ -1,7 +1,7 @@
 {
     "name": "@flexent/methodology",
     "version": "2.24.0",
-    "description": "Flexent code guidelines for people and coding agents: always-on rules, an Agent Skill, and an installer",
+    "description": "Flexent always-on conventions, backend and frontend skills, and a project installer",
     "author": "Boris Okunskiy",
     "license": "MIT",
     "type": "module",

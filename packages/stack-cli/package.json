@@ -1,0 +1,24 @@
+{
+    "name": "@flexent/stack-cli",
+    "version": "2.24.0",
+    "description": "Commander and mesh-ioc composition root for CLI applications",
+    "author": "Boris Okunskiy",
+    "license": "MIT",
+    "type": "module",
+    "exports": {
+        ".": "./out/main/index.js"
+    },
+    "files": [
+        "out/main"
+    ],
+    "scripts": {
+        "test": "NODE_ENV=test mocha"
+    },
+    "dependencies": {
+        "commander": "^14.0.1"
+    },
+    "peerDependencies": {
+        "mesh-ioc": "^4.3.1",
+        "reflect-metadata": "^0.2.2"
+    }
+}

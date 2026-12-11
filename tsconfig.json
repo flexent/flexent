@@ -18,6 +18,8 @@
         { "path": "./packages/http-server" },
         { "path": "./packages/http-router" },
         { "path": "./packages/stack-backend" },
+        { "path": "./packages/stack-cli" },
+        { "path": "./packages/stack-frontend" },
         { "path": "./packages/stack-vue" }
     ]
 }

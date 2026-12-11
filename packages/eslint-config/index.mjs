@@ -8,9 +8,14 @@ import unusedImports from 'eslint-plugin-unused-imports';
 import globals from 'globals';
 import typescriptEslint from 'typescript-eslint';
 
+import { applicationModule } from './rules/application-module.mjs';
+import { barrel } from './rules/barrel.mjs';
 import { catchError } from './rules/catch-error.mjs';
+import { errorModule } from './rules/error-module.mjs';
 import { maxParams } from './rules/max-params.mjs';
 import { moduleKind } from './rules/module-kind.mjs';
+import { peerDomain } from './rules/peer-domain.mjs';
+import { protocolPackage } from './rules/protocol-package.mjs';
 import { restrictImports } from './rules/restrict-imports.mjs';
 import { staticMembers } from './rules/static-members.mjs';
 
@@ -22,6 +27,11 @@ export const flexentPlugin = {
         name: '@flexent/eslint-plugin',
     },
     rules: {
+        'application-module': applicationModule,
+        barrel: barrel,
+        'error-module': errorModule,
+        'peer-domain': peerDomain,
+        'protocol-package': protocolPackage,
         'catch-error': catchError,
         'max-params': maxParams,
         'module-kind': moduleKind,
@@ -184,6 +194,33 @@ export const sharedConfigs = [
         },
     },
 
+    // Package microconventions use source paths so framework and library code keep their own contracts.
+    {
+        files: ['**/index.ts'],
+        rules: { 'flexent/barrel': 'error' },
+    },
+    {
+        files: ['**/{proto,*-proto}/{src,test,tests}/**/*.{ts,mts,cts,js,mjs,cjs,tsx,jsx}'],
+        rules: { 'flexent/protocol-package': 'error' },
+    },
+    {
+        files: ['**/{errors,*-errors}/src/main/**/*.{ts,js,mts,mjs}', '**/src/main/errors/**/*.{ts,js,mts,mjs}'],
+        rules: { 'flexent/error-module': 'error' },
+    },
+    {
+        files: ['**/{server,*-service}/src/main/**/*.{ts,js}', '**/backend/*/src/main/**/*.{ts,js}'],
+        ignores: ['**/backend/shared/**'],
+        rules: { 'flexent/peer-domain': 'error' },
+    },
+    {
+        files: [
+            '**/{server,*-service,cli,*-cli,proto,*-proto,frontend}/src/**/*.ts',
+            '**/{frontend,backend}/*/src/**/*.ts',
+        ],
+        ignores: ['**/src/test/**', '**/*.d.ts'],
+        rules: { 'flexent/application-module': 'error' },
+    },
+
     // Methodology: arguments everywhere, thrown errors in TypeScript; tests included
     {
         plugins: {
@@ -221,7 +258,7 @@ export const sharedConfigs = [
 
     // Test overrides
     {
-        files: ['**/*.test.ts'],
+        files: ['**/*.test.{ts,mjs}'],
         rules: {
             // To allow Mocha paddings that improve test readability
             '@inca/no-blank-lines-in-blocks/no-blank-lines-in-blocks': 'off',

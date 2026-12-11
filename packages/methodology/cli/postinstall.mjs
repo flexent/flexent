@@ -4,7 +4,7 @@
 
 import { resolve, sep } from 'node:path';
 
-const root = process.env.INIT_CWD;
+const root = process.env.npm_config_local_prefix || process.env.INIT_CWD;
 const skip = !root ||
     process.env.CI ||
     process.env.FLEXENT_METHODOLOGY_SKIP ||

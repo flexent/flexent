@@ -1,6 +1,6 @@
 {
     "name": "flexent",
-    "description": "Flexent methodology: always-on rules plus a skill with patterns, recipes and a structure checker for TypeScript, Vue and mesh-ioc codebases.",
+    "description": "Flexent methodology: always-on rules with general, backend and frontend skills and a structure checker for TypeScript, Vue and mesh-ioc codebases.",
     "author": {
         "name": "Boris Okunskiy"
     },

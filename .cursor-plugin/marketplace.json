@@ -7,7 +7,7 @@
         {
             "name": "flexent",
             "source": "./packages/methodology",
-            "description": "Flexent methodology: code guidelines and skill"
+            "description": "Flexent methodology with general, backend and frontend skills"
         }
     ]
 }

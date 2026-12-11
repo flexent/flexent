@@ -12,13 +12,13 @@ Flexent is a toolkit for building scalable applications using the powers of Obje
 
 - **Runtime-agnostic.** Flexent is designed for building fundamentally different applications: frontend, backend, CLI, scripts, background tasks, etc. The same OOP/IoC approach works equally well for applications of any kind and nature.
 
-- **Convention-optional.** Flexent recognizes that conventions are useful, but does not enforce them. It ships micro-libraries for addressing specific common concerns (e.g. logging, metrics) and "stack" modules that encapsulate common conventions for a specific runtime (e.g. Node.js backend, Vue frontend, etc). Stack modules are optional: they simply compose existing primitives into a conventional setup and thus can be easily re-created or extended to accommodate specific needs.
+- **Optional stacks.** Choose the packages the application needs. Projects that adopt the Flexent methodology follow its shared conventions and the microconventions of each package.
 
 ## Methodology
 
 Frameworkless doesn't mean structureless. [`@flexent/methodology`](./packages/methodology/README.md) describes how Flexent applications are organized: module kinds, directory roles, package layers, state ownership, naming, and recipes for common app shapes. `@flexent/eslint-config` enforces the parts a linter can check.
 
-The methodology ships in a form coding agents can use directly: always-on rules for `AGENTS.md`, plus an Agent Skill that agents load on demand.
+The methodology ships in a form coding agents can use directly: always-on rules for `AGENTS.md`, plus skills for shared conventions, backend services and Vue frontends.
 
 ```sh
 npm i --save-dev @flexent/methodology
@@ -120,7 +120,7 @@ export class App extends BaseApp {
 }
 ```
 
-`BaseApp` from `@flexent/stack-vue` makes every service reactive and provides each `@provide`d class to Vue.
+`BaseApp` from `@flexent/stack-frontend` makes every service reactive and provides each `@provide`d class to Vue.
 
 ```ts
 // src/managers/UserManager.ts
@@ -138,7 +138,7 @@ export class UserManager {
             const res = await fetch('/users');
             this.users = UserListSchema.decode(await res.json()).users;
         } catch (error: any) {
-            this.notifications.addNotification('error', `Failed to refresh users: ${error?.message}`);
+            this.notifications.addNotification(NotificationLevel.ERROR, `Failed to refresh users: ${error?.message}`);
         } finally {
             this.loading = false;
         }
@@ -149,9 +149,15 @@ export class UserManager {
 
 ```ts
 // src/managers/NotificationsManager.ts
+export enum NotificationLevel {
+    INFO = 'info',
+    WARN = 'warn',
+    ERROR = 'error',
+}
+
 export interface Notification {
     id: string;
-    level: 'info' | 'warn' | 'error';
+    level: NotificationLevel;
     message: string;
 }
 
@@ -160,7 +166,7 @@ export class NotificationsManager {
 
     notifications: Notification[] = [];
 
-    addNotification(level: Notification['level'], message: string, timeout = 5000) {
+    addNotification(level: NotificationLevel, message: string, timeout = 5000) {
         const id = crypto.randomUUID();
         this.notifications.push({
             id,
@@ -178,7 +184,7 @@ export class NotificationsManager {
 ```
 
 ```vue
-<!-- src/views/UsersView.vue -->
+<!-- src/components/users/UsersView.vue -->
 <script>
 export default {
 

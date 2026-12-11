@@ -3,80 +3,59 @@ description: Flexent methodology
 alwaysApply: true
 ---
 
-# Flexent methodology
+## Flexent methodology
 
-Flexent projects use these conventions for TypeScript, Vue and mesh-ioc.
-Follow project-specific rules first. Within their scope, microconventions take
-precedence over general rules. Before adding code, check what belongs in that
-file, directory and package. If the convention needs to change, explain why
-and change the convention itself.
-The `flexent` skill explains the conventions and includes a structure checker.
+- Build full-stack applications as npm workspace monorepos. Include only the parts the application uses.
+- Compose services through mesh-ioc. Each executable has an `App.ts` composition root.
+- Follow project-specific rules first. Within their scope, directory and package microconventions take precedence over general rules.
+- Keep project-specific extensions alongside Flexent. Apply the same ownership, layering and naming rules to new package roles.
 
-## Objects and modules
+## Workspaces
 
-- Keep state in fields. Inject collaborators through the container.
-  Method arguments hold the values a caller chooses for that call.
-  Read configuration through an injected dependency.
-- Keep a class's internal steps private, even when they do not read `this`.
-  Put operations on an entity, record or file format with the class that owns it.
-  Value types and generic utilities can have function modules.
-- By default, put each class in its own `PascalCase.ts` module.
-  Group application errors in a dedicated errors package in an npm workspaces
-  monorepo, or in `src/main/errors/` in a simpler app. Give each error class
-  its own file and re-export the classes from a sorted `index.ts`.
-  Keep top-level functions in separate modules. Group modules by role.
-- A class needs state, collaborators or a lifecycle.
-  Reserve static members for the named constructors `create` and `decode`.
-- Dependencies point from apps toward framework, domain and utility packages.
-  Keep domain code independent of UI, transport and storage implementations.
-- Name action methods with a verb and an object.
-  Use `remove` for collection membership and `delete` for destroying an entity.
-  Avoid trailing prepositions such as `pathFor`.
-- At the fourth similar call site, usually extract the shared behavior.
-  Keep the implementations separate if they change for different reasons.
+- Declare workspace globs at the private root. Keep a single root lockfile. Give each package a scoped npm name and explicit exports.
+- Start with `packages/util`, `packages/cli`, `packages/server`, `packages/frontend` and `packages/proto` as needed.
+- Use `@flexent/stack-cli` for Commander entry points, `@flexent/stack-backend` for services and `@flexent/stack-frontend` for Vue apps.
+- A single frontend or protocol package may live at `frontend/` or `proto/`. Give each workspace exactly one location.
+- Group multiple services under `backend/api`, `backend/background` and, for shared implementation, `backend/shared`.
+- Group multiple frontends under `frontend/<app>`. Put shared client code in `frontend/shared` and shared CSS in `frontend/stylesheets`.
+- Keep distinct contracts in packages such as `packages/api-proto`. Name specialized packages for their responsibility.
+- Dependencies point from apps to framework, domain and utility packages. Keep domain models independent of transport, persistence and UI.
+- Follow the [package scripts](../skills/flexent/references/scripts.md) and [util package conventions](../skills/flexent/references/util.md).
 
-## Data and contracts
+## Modules and names
 
-- Give each fact one owner. Store settings in the shape their schema or form
-  produces, and declare defaults there once.
-- Treat storage, files, clipboard contents and HTTP input as `unknown`.
-  Decode at the boundary. Move repeated checks on the shape of the data into
-  its producer. Check mutable conditions at the time of the operation.
-- Declare application contracts as named interfaces with explicit fields and
-  literal schemas. Use enums for fixed values. Simple `interface … extends`
-  is the supported way to compose contracts. Keep unions (including
-  discriminated unions), intersections, mapped types and conditional types
-  out of the application domain.
-- Use `catch (error: any)`. When reporting a failure, give the logger an
-  operation-specific message and `{ error }`. When recovery depends on what
-  failed, check `error?.name`, `error?.code` or `error?.status`.
-  Use `catch {}` when the thrown value is unused.
+- Use `src/main/` for compiled package sources and `src/test/` for their tests. Vue apps use `src/App.ts` and the frontend layout.
+- Every `index.ts` is a sorted barrel of re-exports. Put definitions, imports, registration and side effects in their own modules.
+- Import siblings directly. Name each class module after its one class in PascalCase.
+- Put internal steps in private methods, including steps independent of `this`. Put operations on an entity or format with its owner.
+- Put top-level functions in the util package. In a specialized package use a subject-named module under `src/main/helpers/` only when no class owns the operation. Vue apps use `src/helpers/` for this exception.
+- Name actions with a verb and object, such as `listOrders` or `setTitle`. Use nouns for getters and predicates such as `isReady` for booleans.
+- Ban dangling prepositions (`pathFor`, `idsOf`) and sentence-fragment APIs (`withTitle('Hello')`). Use `getFilePath`, `listIds` and `setTitle('Hello')`.
+- Use `remove` for collection membership and `delete` for destroying an entity. Preserve established wire names.
 
-## Lifetimes and Vue
+## Objects and contracts
 
-- When three or more classes share state for one request, connection, session
-  or process, a child mesh is the usual choice. Register it with `mesh.scope()`
-  and create it through an injected `@scope()` provider. Use `mesh.connect()`
-  for a single owned instance that needs dependencies.
-- Use the Vue Options API. Keep application state in managers and per-instance
-  state in controllers created by a manager. Use classes for logic that would
-  otherwise live in a composable.
-- Views, layouts and their screen-specific partials can inject managers.
-  Shared components use props and events. Keep route views thin by extracting
-  a child when a region has a distinct responsibility.
-- Sequence actions involving several managers in a coordinating manager.
-  Managers call one another explicitly and do not watch one another.
-- Lazy-load optional frontend features with expensive dependencies. Use
-  `markRaw` for library instances that need to keep their original identity.
-- Use block markup with text and interpolations on their own indented lines.
-  Use a role-named PascalCase class on layout wrappers and a `span` for text
-  that belongs inside a sentence or heading.
+- Put persistent state in fields, per-call choices in arguments and collaborators in injected services. Give each fact one owner.
+- A class owns state, collaborators or a lifecycle. Reserve static methods for the named constructors `create` and `decode`.
+- Register services with argument-free constructors. Inject with `@dep()` in Node or `dependency(this, Key)` in Vite. Read configuration through an injected dependency.
+- Use aliases for two keys that resolve to one instance. Connect an owned instance with constructor inputs. Create a child mesh for shared per-request, connection or session state. Follow the [IoC examples](../skills/flexent/references/ioc.md).
+- Treat files, network input, storage and clipboard data as `unknown`. Decode once at the boundary. Define defaults in the schema or form. Check mutable conditions at the time of the operation.
+- Write explicit fields on named interfaces. Use enums for fixed values and simple interface extension for specialization.
+- Keep `Pick`, `Omit`, `Parameters`, `ReturnType`, indexed types, mapped types, conditional types, unions and intersections out of application code. Keep type manipulation inside specialized libraries (e.g. Airtight).
+- Preserve optional fields end to end. Declare absent fields with `?`. Preserve null when an existing external contract requires it.
+- Use `catch (error: any)`. Log an operation-specific message with `logger(message, { error })`. Branch on `error?.name`, `error?.code` or `error?.status` only when recovery differs.
 
-## Checks and changes
+## Package microconventions
 
-- Write multi-property object literals across several lines.
-- Test public behavior. Keep private methods private when writing tests.
-- Fix lint findings. For a long method, look for a step with a distinct job.
-  Run `tsc -b`, lint and the tests of each touched package.
-- Fix inconsistencies within the change or record them in `TODO.md`.
-  Commit only when asked, using Conventional Commits (`type: short summary`).
+- A [protocol package](../skills/flexent/references/protocol.md) contains only schema pairs, domain pairs, `protocol.ts` and a barrel. Write method and event envelopes inline.
+- An [error package](../skills/flexent/references/errors.md) contains one named error subclass per file and a sorted barrel.
+- Apply the [backend skill](../skills/flexent-backend/SKILL.md) when changing server code. Register every domain implementation in the HTTP request or WebSocket connection scope.
+- Apply the [frontend skill](../skills/flexent-frontend/SKILL.md) when changing Vue code. Keep managers app-scoped and controllers per instance. Use plain JavaScript Options API components.
+
+## Change checks
+
+- Split long methods at a step with a distinct job. Split long classes, files and components at a responsibility boundary. Wrap lines at 120 columns.
+- Simplify compound checks. Remove guards already guaranteed by the decoder or caller contract. Extract at the fourth similar call site when callers change together.
+- Write multi-property object literals over several lines. Follow the [code and lint conventions](../skills/flexent/references/style.md).
+- Test public behavior. Run `tsc -b`, lint and the tests of each touched package. Fix drift within scope or record it in `TODO.md`.
+- Commit only when asked. Use Conventional Commits (`type: short summary`).

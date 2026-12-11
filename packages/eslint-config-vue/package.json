@@ -11,6 +11,9 @@
     "files": [
         "index.mjs"
     ],
+    "scripts": {
+        "test": "mocha test"
+    },
     "peerDependencies": {
         "eslint": ">=9",
         "eslint-plugin-vue": "^10.8.0"

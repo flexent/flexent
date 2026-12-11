@@ -1,20 +1,25 @@
 import assert from 'node:assert/strict';
-import { existsSync, lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 import { Methodology } from '../main/Methodology.js';
-
-const POINTER = '[Flexent] Follow .agents/flexent/RULES.md';
 
 describe('Methodology', () => {
 
     let root: string;
+    let methodology: Methodology;
 
     const read = (name: string) => readFileSync(join(root, name), 'utf8');
 
+    function write(name: string, value: string) {
+        mkdirSync(dirname(join(root, name)), { recursive: true });
+        writeFileSync(join(root, name), value);
+    }
+
     beforeEach(() => {
         root = mkdtempSync(join(tmpdir(), 'flexent-methodology-'));
+        methodology = new Methodology(root);
     });
 
     afterEach(() => {
@@ -24,74 +29,63 @@ describe('Methodology', () => {
         });
     });
 
-    it('installs rules, links, skill and the pointer into an empty project', () => {
-        const methodology = new Methodology(root);
-        assert.equal(methodology.check().length, 7);
+    it('installs full rules, resolvable references and all three skills before any skill is invoked', () => {
         methodology.sync();
-        assert.ok(existsSync(join(root, '.agents/skills/flexent/SKILL.md')));
-        assert.ok(existsSync(join(root, '.claude/skills/flexent/SKILL.md')));
-        assert.match(read('.agents/flexent/RULES.md'), /# Flexent methodology/);
-        assert.ok(lstatSync(join(root, '.claude/rules/flexent.md')).isSymbolicLink());
-        assert.equal(read('.claude/rules/flexent.md'), read('.agents/flexent/RULES.md'));
-        assert.equal(read('.cursor/rules/flexent.mdc'), methodology.renderCursorRule());
-        assert.equal(read('AGENTS.md'), `${POINTER}\n`);
+        for (const agent of ['AGENTS.md', '.agents/flexent/RULES.md', '.github/copilot-instructions.md',
+            '.claude/rules/flexent.md', '.cursor/rules/flexent.mdc']) {
+            const rules = read(agent);
+            assert.ok(rules.includes('## Workspaces'));
+            for (const [, path] of rules.matchAll(/\]\(([^)]+)\)/g)) {
+                assert.ok(existsSync(resolve(root, dirname(agent), path)), agent + ' -> ' + path);
+            }
+        }
+        for (const name of ['flexent', 'flexent-backend', 'flexent-frontend']) {
+            assert.equal(read(`.agents/skills/${name}/SKILL.md`), read(`.claude/skills/${name}/SKILL.md`));
+        }
         assert.equal(read('CLAUDE.md'), '@AGENTS.md\n');
+        assert.ok(read('GEMINI.md').includes('@./AGENTS.md'));
         assert.deepEqual(methodology.check(), []);
         assert.deepEqual(methodology.sync(), []);
     });
 
-    it('appends the pointer to AGENTS.md and changes nothing else', () => {
-        const methodology = new Methodology(root);
-        writeFileSync(join(root, 'AGENTS.md'), '# Project\n\nLocal notes.\n\n');
-        methodology.sync();
-        assert.equal(read('AGENTS.md'), `# Project\n\nLocal notes.\n\n${POINTER}\n`);
+    it('upgrades old blocks and pointer lines without disturbing local instructions or Nightshade', () => {
+        const nightshade = '[Nightshade] Follow .agents/nightshade/RULES.md';
+        for (const legacy of ['[Flexent] Follow old/path.md',
+            '<!-- flexent-methodology:begin -->\r\nOld rules\r\n<!-- flexent-methodology:end -->']) {
+            write('AGENTS.md', 'Local\r\n' + legacy + '\r\n' + nightshade + '\r\n');
+            write('GEMINI.md', 'Workspace context\n');
+            write('CLAUDE.md', 'Custom Claude instructions\n');
+            write('.github/copilot-instructions.md', 'Copilot notes\n');
+            write('.agents/skills/nightshade/SKILL.md', 'Nightshade skill\n');
+            methodology.sync();
+            assert.ok(read('AGENTS.md').startsWith('Local\r\n<!-- flexent-methodology:begin -->\r\n'));
+            assert.ok(read('AGENTS.md').endsWith('<!-- flexent-methodology:end -->\r\n' + nightshade + '\r\n'));
+            assert.ok(read('.github/copilot-instructions.md').startsWith('Copilot notes\n'));
+            assert.ok(read('GEMINI.md').startsWith('Workspace context\n'));
+            assert.equal(read('CLAUDE.md'), 'Custom Claude instructions\n');
+            assert.equal(read('.agents/skills/nightshade/SKILL.md'), 'Nightshade skill\n');
+            assert.deepEqual(methodology.sync(), []);
+        }
     });
 
-    it('keeps the pointer where the project moved it, and next to other pointers', () => {
-        const methodology = new Methodology(root);
-        writeFileSync(join(root, 'AGENTS.md'), '# Project\n\n[Flexent] Follow old/path.md\n\nMore notes.\n');
-        assert.ok(methodology.check().some(issue => issue.path === 'AGENTS.md'));
+    it('repairs stale skill copies and links while keeping other skills intact', () => {
         methodology.sync();
-        assert.equal(read('AGENTS.md'), `# Project\n\n${POINTER}\n\nMore notes.\n`);
-        writeFileSync(join(root, 'AGENTS.md'), '# Project\n\n[Nightshade] Follow .agents/nightshade/RULES.md\n');
-        methodology.sync();
-        assert.equal(read('AGENTS.md'), `# Project\n\n[Nightshade] Follow .agents/nightshade/RULES.md\n${POINTER}\n`);
-    });
-
-    it('removes the managed block earlier versions wrote', () => {
-        const methodology = new Methodology(root);
-        writeFileSync(join(root, 'AGENTS.md'), [
-            '<!-- flexent-methodology:begin -->',
-            '# Flexent methodology',
-            '<!-- flexent-methodology:end -->',
-            '',
-            '## Project',
-            '',
-            'Local notes.',
-            '',
-        ].join('\n'));
-        methodology.sync();
-        assert.equal(read('AGENTS.md'), `## Project\n\nLocal notes.\n\n${POINTER}\n`);
-    });
-
-    it('refreshes stale rules and skill, and leaves an existing CLAUDE.md alone', () => {
-        const methodology = new Methodology(root);
-        writeFileSync(join(root, 'CLAUDE.md'), 'Project notes\n');
-        methodology.sync();
-        writeFileSync(join(root, '.agents/skills/flexent/extra.md'), 'stale');
-        writeFileSync(join(root, '.agents/flexent/RULES.md'), 'old rules');
-        const paths = methodology.check().map(issue => issue.path);
-        assert.ok(paths.includes('.agents/skills/flexent'));
-        assert.ok(paths.includes('.agents/flexent/RULES.md'));
+        write('.agents/skills/flexent/extra.md', 'stale');
+        const link = join(root, '.claude/skills/flexent-backend');
+        rmSync(link, { recursive: true });
+        symlinkSync('../../.agents/skills/flexent', link, 'dir');
+        const rules = join(root, '.claude/rules/flexent.md');
+        rmSync(rules);
+        symlinkSync('../../.agents/flexent/RULES.md', rules);
+        assert.equal(methodology.check().length, 3);
         methodology.sync();
         assert.equal(existsSync(join(root, '.agents/skills/flexent/extra.md')), false);
-        assert.match(read('.claude/rules/flexent.md'), /# Flexent methodology/);
-        assert.equal(read('CLAUDE.md'), 'Project notes\n');
-        assert.equal(methodology.check()[0].message, 'does not import @AGENTS.md');
+        assert.equal(read('.claude/skills/flexent-backend/SKILL.md'), read('.agents/skills/flexent-backend/SKILL.md'));
+        assert.equal(read('.agents/flexent/RULES.md'), methodology.renderRules());
+        assert.deepEqual(methodology.check(), []);
     });
 
-    it('ships a Cursor rule generated from the rules', () => {
-        const methodology = new Methodology(root);
+    it('ships the generated always-on Cursor plugin rule', () => {
         const shipped = readFileSync(join(methodology.packageDir, 'rules/flexent.mdc'), 'utf8');
         assert.equal(shipped, methodology.renderCursorRule());
     });

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Flexent methodology structure check: flags module kinds and directory roles that drifted.
 // Usage: node check-structure.mjs [root=.]   Exit code 1 when anything is flagged.
-import { readdirSync, readFileSync } from 'node:fs';
-import { basename, join, relative } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, join, relative, resolve } from 'node:path';
 
 const SKIP_DIRS = new Set([
     'node_modules',
@@ -17,12 +17,15 @@ const SKIP_DIRS = new Set([
     'tests',
 ]);
 const NEUTRAL = new Set(['index', 'types', 'constants', 'errors', 'main', 'entrypoint', 'cli']);
-const root = process.argv[2] ?? '.';
+const root = resolve(process.argv[2] ?? '.');
 const findings = [];
 
 function walk(dir) {
     const entries = readdirSync(dir, { withFileTypes: true });
     const modules = [];
+    if (/^(?:proto|.+-proto)$/.test(basename(dir)) && entries.some(entry => entry.name === 'package.json')) {
+        checkProtocolPackage(dir);
+    }
     for (const entry of entries) {
         if (entry.isDirectory() && !SKIP_DIRS.has(entry.name) && !entry.name.startsWith('.')) {
             walk(join(dir, entry.name));
@@ -31,6 +34,30 @@ function walk(dir) {
         }
     }
     checkDirectory(dir, modules);
+}
+
+function checkProtocolPackage(dir) {
+    for (const path of ['src/main/index.ts', 'src/main/protocol.ts']) {
+        if (!existsSync(join(dir, path))) {
+            report(join(dir, path), 'missing protocol entry point');
+        }
+    }
+    for (const path of ['test', 'tests']) {
+        if (existsSync(join(dir, path))) {
+            report(join(dir, path), 'test protocol behavior in a consuming package');
+        }
+    }
+    const src = join(dir, 'src');
+    if (!existsSync(src)) {
+        return;
+    }
+    const allowed = /^main\/(?:index|protocol|domains\/[A-Z]\w*Domain|schema\/(?:[^/]+\/)?[A-Z]\w*)\.ts$/;
+    for (const entry of readdirSync(src, { recursive: true, withFileTypes: true })) {
+        const path = join(entry.parentPath, entry.name);
+        if (!entry.isDirectory() && !allowed.test(relative(src, path).replaceAll('\\', '/'))) {
+            report(path, 'unexpected file in protocol sources');
+        }
+    }
 }
 
 function isSource(name) {
