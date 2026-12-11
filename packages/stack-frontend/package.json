@@ -1,6 +1,6 @@
 {
     "name": "@flexent/stack-frontend",
-    "version": "2.27.0",
+    "version": "2.28.0",
     "description": "Vue application stack with keyed loading and editing sessions",
     "author": "Boris Okunskiy",
     "license": "MIT",
@@ -15,7 +15,7 @@
         "test": "NODE_ENV=test mocha"
     },
     "dependencies": {
-        "@flexent/stack-vue": "^2.27.0"
+        "@flexent/stack-vue": "^2.28.0"
     },
     "peerDependencies": {
         "mesh-ioc": "^4.3.1"

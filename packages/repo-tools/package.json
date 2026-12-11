@@ -1,6 +1,6 @@
 {
     "name": "@flexent/repo-tools",
-    "version": "2.27.0",
+    "version": "2.28.0",
     "description": "Reusable repo scripts for Flexent workspaces",
     "author": "Boris Okunskiy",
     "license": "MIT",
