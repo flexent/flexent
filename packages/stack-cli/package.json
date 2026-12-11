@@ -15,7 +15,7 @@
         "test": "NODE_ENV=test mocha"
     },
     "dependencies": {
-        "commander": "^14.0.1"
+        "commander": "^15.1.0"
     },
     "peerDependencies": {
         "mesh-ioc": "^4.3.1",

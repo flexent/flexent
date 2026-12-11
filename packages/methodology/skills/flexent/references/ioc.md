@@ -35,7 +35,7 @@ createObjectController(objectId: string) {
 
 ## Child meshes
 
-- Bind app-wide resources in the parent mesh. Bind per-peer or per-session services in the child that owns the lifetime.
+- Bind shared resources in the mesh that owns their lifetime. A library instance can create a child mesh for its local services and resolve shared dependencies from the parent. The owner of each shared service manages its startup and teardown.
 - Use a child mesh when three or more collaborators share one lifetime. Connect a single owned instance to its existing mesh.
 - Register a scope with `mesh.scope(WsScope)`. Inject its provider using the same key. Forward the parent when supplying a scope factory.
 - Bind per-instance inputs before resolving the first handler. Stop scoped subscriptions and release the child when its owner closes.

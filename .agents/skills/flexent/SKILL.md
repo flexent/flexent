@@ -17,4 +17,4 @@ description: Apply Flexent conventions when writing or reviewing TypeScript work
 
 - Build the changed packages, run their tests and lint the source using the [shared config](references/style.md).
 - Run `npx flexent-methodology structure <directory>` to check class-module names and mixed directory roles.
-- Review lifetimes and ownership at the composition root. Exercise the public operation that uses the changed service.
+- Review service bindings in the mesh that owns them. Exercise the public operation that uses the service.

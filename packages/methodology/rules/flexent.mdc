@@ -6,7 +6,7 @@ alwaysApply: true
 ## Flexent methodology
 
 - Build full-stack applications as npm workspace monorepos. Include only the parts the application uses.
-- Compose services through mesh-ioc. Each executable has an `App.ts` composition root.
+- Compose application services through mesh-ioc in the executable’s `App.ts`. A library can use a mesh for its own collaborators and accept shared services from the consuming application.
 - Follow project-specific rules first. Within their scope, directory and package microconventions take precedence over general rules.
 - Keep project-specific extensions alongside Flexent. Apply the same ownership, layering and naming rules to new package roles.
 
