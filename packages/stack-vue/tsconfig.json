@@ -6,6 +6,7 @@
     },
     "include": ["src"],
     "references": [
+        { "path": "../dom" },
         { "path": "../init-decorator" },
     ]
 }

@@ -69,6 +69,7 @@ Flexent is a frameworkless OOP and IoC toolkit for backend, frontend and CLI app
 
 ### Package purposes
 
+- `@flexent/dom` (`packages/dom`): Shared browser input and DOM event subscriptions. Framework-free.
 - `@flexent/errors` (`packages/errors`): Generic error classes with standardized name, message, and status code.
 - `@flexent/ensemble` (`packages/ensemble`): YAML-driven process manager for local development.
 - `@flexent/eslint-config` (`packages/eslint-config`): Flexent ESLint config, including the `flexent/module-kind` rule and `restrictImports()` that enforce the methodology.

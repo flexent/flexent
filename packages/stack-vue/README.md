@@ -50,3 +50,9 @@ export default {
 - `start()` resolves every provided service, provides it to Vue, runs `@init()` handlers, and mounts the app (`#root` by default; override `mount()` for SSG).
 
 Inject with `dependency(this, X)`: Vite's esbuild doesn't emit the decorator metadata that `@dep()` needs.
+
+## Built-in managers
+
+`BaseApp` registers `InputStateManager` and `NotificationManager` in its mesh. At startup it provides them to Vue as `inputStateManager` and `notificationManager`. The real Vue mount starts input for the root element’s window, including externally mounted ViteSSG apps. Unmounting releases the subscription and clears queued notifications and timers. Server rendering installs no window listeners.
+
+Use `mesh.service(NotificationManager, MyNotifications)` before `start()` to substitute an app-specific presenter. The default queue exposes `notifications`; `add({ message, level, id, timeout })` replaces a matching ID, `remove(id)` dismisses it, and `clear()` dismisses all. A zero timeout keeps a notification visible until dismissed. Use `NotificationManager<Message>` for translated or structured messages.

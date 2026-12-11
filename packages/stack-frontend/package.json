@@ -16,5 +16,8 @@
     },
     "dependencies": {
         "@flexent/stack-vue": "^2.26.0"
+    },
+    "peerDependencies": {
+        "mesh-ioc": "^4.3.1"
     }
 }

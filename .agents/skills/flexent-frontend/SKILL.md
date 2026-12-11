@@ -8,6 +8,7 @@ description: Build Flexent Vue frontends with ViteSSG or RouterManager, organize
 - In a Vue application, bind managers and configure Vue in `src/App.ts`. Extend `BaseApp` from `@flexent/stack-frontend`. Keep the boot module small.
 - For a SPA, bind a `RouterManager` that installs Vue Router and owns explicit routes pointing to view components. Mount the app once through the stack.
 - For ViteSSG, pass file-based routes into `ViteSSG`. Construct one App per setup callback with the supplied Vue app and router. Override `mount()` to leave rendering and hydration to ViteSSG.
+- `BaseApp` binds `InputStateManager` and `NotificationManager` once per app. Pass the app mesh into libraries that share input. Bind a custom notification implementation before `start()` when the app has its own presenter.
 - Open browser subscriptions after client mount. Fetch private per-user data after hydration and keep it out of prerendered pages.
 - Keep only routable page files under `src/pages/`. Move every page partial into `src/components/<route>/partials/`.
 - Share reusable client code through `frontend/shared` when multiple apps need it. Keep each app’s composition, navigation and route views local.
@@ -58,8 +59,9 @@ private preview = new LoadSession<StockChange[], string>({
 
 ## Edit sessions
 
+- Use when a form holds a draft that can be applied or discarded. Only use when the feature calls for it, don't add blindly.
+- For a control that edits live state, update the owning manager or controller directly.
 - Extend `EditSession<Draft>` from `@flexent/stack-frontend` when a form holds a draft that can be applied or discarded. Give each independently editable form its own session.
-- For a control that edits live state, update the owning manager or controller directly. Persist on change when the feature calls for it.
 - Supply a stable key to `open(key, initial)`. Use a key such as `'new-account'` for a create form or the account ID for an existing account. Opening the same key resumes its draft.
 - Implement `copyDraft` to detach every mutable field and `draftsEqual` to compare the editable values. Bind inputs to `draft`. Read `dirty` to decide whether to prompt before replacing or discarding work.
 - Use `close()` to hide the form and retain work. Use `clear()` to discard it. Use `reset(key, initial)` for a fresh draft, including a password dialog reopened for the same account.

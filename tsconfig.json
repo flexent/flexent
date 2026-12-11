@@ -2,6 +2,7 @@
     "files": [],
     "references": [
         { "path": "./packages/repo-tools" },
+        { "path": "./packages/dom" },
         { "path": "./packages/errors" },
         { "path": "./packages/ensemble" },
         { "path": "./packages/jwt" },

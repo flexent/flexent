@@ -1,0 +1,18 @@
+{
+    "name": "@flexent/dom",
+    "version": "2.26.0",
+    "description": "Browser input state and shared DOM gesture events",
+    "author": "Boris Okunskiy",
+    "license": "ISC",
+    "type": "module",
+    "sideEffects": false,
+    "exports": {
+        ".": "./out/main/index.js"
+    },
+    "files": [
+        "out/main"
+    ],
+    "scripts": {
+        "test": "NODE_ENV=test mocha"
+    }
+}
