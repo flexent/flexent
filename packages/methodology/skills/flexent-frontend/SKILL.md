@@ -45,7 +45,8 @@ description: Build Flexent Vue frontends with ViteSSG or RouterManager, organize
 ## Load sessions
 
 - Give each independently rendered asynchronous value a `LoadSession` from `@flexent/stack-frontend`. Supply a fetch operation and a stable key that includes every input affecting the result.
-- Call `load(params)` to reuse a loaded value, `refresh(params)` to revalidate and `clear()` when the owner releases the selection. Concurrent requests for the same key share one fetch.
+- Call `load(params)` to reuse a loaded value and `refresh(params)` to revalidate. Concurrent loads and refreshes for the same key share one fetch.
+- Call `reload()` after a mutation or a server event invalidates the selected value. It starts a fresh read even when the previous one is pending. Call `clear()` when the owner releases the selection.
 - Render initial loading separately from a refresh of an already ready value. Show errors while preserving a previously loaded value on a failed refresh.
 
 ```ts

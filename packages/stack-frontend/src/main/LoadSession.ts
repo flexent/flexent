@@ -18,15 +18,25 @@ export class LoadSession<Value, Params = void> {
     constructor(private readonly options: LoadSessionOptions<Value, Params>) {}
 
     load(params: Params): Promise<void> {
-        return this.selectValue(params, false);
+        this.selectParams(params);
+        if (this.pending) {
+            return this.pending;
+        }
+        return this.ready ? Promise.resolve() : this.startFetch(params);
     }
 
     refresh(params: Params): Promise<void> {
-        return this.selectValue(params, true);
+        this.selectParams(params);
+        return this.pending ?? this.startFetch(params);
     }
 
     reload(): Promise<void> {
-        return this.selection ? this.refresh(this.selection.params) : Promise.resolve();
+        if (!this.selection) {
+            return Promise.resolve();
+        }
+        const { params } = this.selection;
+        this.selectParams(params);
+        return this.startFetch(params);
     }
 
     clear() {
@@ -39,11 +49,8 @@ export class LoadSession<Value, Params = void> {
         this.error = undefined;
     }
 
-    private selectValue(params: Params, refresh: boolean): Promise<void> {
+    private selectParams(params: Params) {
         const key = this.options.key(params);
-        if (this.selection?.key === key && this.ready && !refresh && !this.pending) {
-            return Promise.resolve();
-        }
         if (this.selection?.key !== key) {
             this.clear();
         }
@@ -51,11 +58,12 @@ export class LoadSession<Value, Params = void> {
             key,
             params,
         };
-        if (!this.pending) {
-            this.loading = true;
-            this.error = undefined;
-            this.pending = this.fetchValue(params, ++this.revision);
-        }
+    }
+
+    private startFetch(params: Params): Promise<void> {
+        this.loading = true;
+        this.error = undefined;
+        this.pending = this.fetchValue(params, ++this.revision);
         return this.pending;
     }
 
