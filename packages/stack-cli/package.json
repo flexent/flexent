@@ -1,6 +1,6 @@
 {
     "name": "@flexent/stack-cli",
-    "version": "2.24.0",
+    "version": "2.25.0",
     "description": "Commander and mesh-ioc composition root for CLI applications",
     "author": "Boris Okunskiy",
     "license": "MIT",
