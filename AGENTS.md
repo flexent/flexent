@@ -17,8 +17,10 @@ The `flexent` skill explains the conventions and includes a structure checker.
   Put operations on an entity, record or file format with the class that owns it.
   Value types and generic utilities can have function modules.
 - By default, put each class in its own `PascalCase.ts` module.
-  When a package groups its error classes in `errors.ts`, add related errors
-  there. Keep top-level functions in separate modules. Group modules by role.
+  Group application errors in a dedicated errors package in an npm workspaces
+  monorepo, or in `src/main/errors/` in a simpler app. Give each error class
+  its own file and re-export the classes from a sorted `index.ts`.
+  Keep top-level functions in separate modules. Group modules by role.
 - A class needs state, collaborators or a lifecycle.
   Reserve static members for the named constructors `create` and `decode`.
 - Dependencies point from apps toward framework, domain and utility packages.

@@ -33,9 +33,9 @@ Members of one domain family share one suffix per directory (`exporters/CsvExpor
 
 ## Module kinds
 
-Check the local microconvention before choosing a file. For example, when a
-package groups error classes in `errors.ts`, put the next package error there.
-A class with a different role belongs in its own module, even if it is small.
+Check the local microconvention before choosing a file. For example, add
+`TimeoutError` as `TimeoutError.ts` alongside the other application errors. Import
+its base class directly and re-export the class through the sorted barrel.
 
 | Kind | File name | Exports | Example |
 |------|-----------|---------|---------|
@@ -43,7 +43,6 @@ A class with a different role belongs in its own module, even if it is small.
 | Definition module | `PascalCase.ts`, named after its subject | a named interface and its schema, or a form definition and its value type | `schema/Order.ts` |
 | Helper module | `kebab-case.ts`, named after a value type or a generic concept | the type and the functions on it. One module per type or concept: add to it rather than starting a second. | `helpers/money.ts`, `util/slug.ts` |
 | Type module | `types.ts`, or a lowercase module with no functions or classes | interfaces, type aliases, constants | `src/types.ts` |
-| Errors module | `errors.ts` | the related error classes for this package or directory | `src/main/errors.ts` |
 | Entry point | `main.ts`, `entrypoint.ts`, `cli.ts` | bootstrapping | `src/main/cli.ts` |
 | Barrel | `index.ts` | `export *` lines, sorted, nothing else | `src/main/index.ts` |
 | Vue component | `PascalCase.vue` | one component | `components/notes/NoteView.vue` |
@@ -67,6 +66,7 @@ A directory is named after the role of its modules, and holds only modules of th
 | `global/` | App-scoped backend services and remote clients | class |
 | `scoped/` (or `http/`) | Request-scoped backend services: router, auth context | class |
 | unit directories (`imports/`, `workers/`) | A long-lived unit, its `XScope` and its scoped services | class |
+| `packages/errors/src/main/` or `src/main/errors/` | Application errors in a dedicated npm workspace package or in a simpler app, respectively | class |
 | `storage/` | Persistence classes | class |
 | `domains/` | Protocol domain implementations (`OrderDomainImpl`) | class |
 | `events/`, `ws/` | Event producers and consumers, WebSocket wiring | class |

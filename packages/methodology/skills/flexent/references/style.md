@@ -4,9 +4,8 @@ The TypeScript and Vue configs enable the checks below. Projects configure
 import restrictions separately. Review ownership and naming in the source.
 
 - `flexent/module-kind` checks class and function placement and class-module
-  names. It allows companion error classes and skips special files such as
-  `errors.ts`. Check their contents against the package’s microconvention
-  during review.
+  names. It also accepts older grouped and companion error declarations.
+  Check new errors for the [class-per-file convention](./conventions.md#module-kinds) during review.
 - `flexent/static-members`: the default allowed names are `create` and `decode` for every class (configurable with `allow`). See [Why statics are restricted](./rules.md#why-statics-are-restricted).
 - `flexent/max-params`: at most four parameters per function or method; past that, an options object. Decorated parameters (`@QueryParam('q') q`) and a TypeScript `this` don't count.
 - `flexent/catch-error`: a catch clause binds `catch (error: any)`, or nothing (`catch {}`) when the error is unused. Tests included.
