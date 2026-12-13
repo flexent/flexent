@@ -10,11 +10,11 @@
         ".": "./out/main/index.js"
     },
     "bin": {
-        "ensemble": "cli/ensemble.mjs"
+        "ensemble": "src/bin/ensemble.mjs"
     },
     "files": [
         "out",
-        "cli"
+        "src/bin"
     ],
     "scripts": {
         "test": "NODE_ENV=test mocha"

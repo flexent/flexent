@@ -1,0 +1,39 @@
+{
+    "name": "@flexent/event-dispatcher",
+    "version": "2.28.0",
+    "description": "Typed application events across replicas via Redis, PostgreSQL or in-memory delivery",
+    "author": "Boris Okunskiy",
+    "license": "MIT",
+    "type": "module",
+    "sideEffects": false,
+    "exports": {
+        ".": "./out/main/index.js",
+        "./postgres": "./out/main/postgres/index.js",
+        "./redis": "./out/main/redis/index.js"
+    },
+    "files": [
+        "out/main"
+    ],
+    "scripts": {
+        "test": "NODE_ENV=test mocha"
+    },
+    "peerDependencies": {
+        "@flexent/db-postgres": "^2.28.0",
+        "@flexent/db-redis": "^2.28.0",
+        "@flexent/logger": "^2.28.0",
+        "mesh-config": "^1.3.4",
+        "mesh-ioc": "^4.3.1",
+        "nanoevent": "^1.0.0"
+    },
+    "peerDependenciesMeta": {
+        "@flexent/db-postgres": {
+            "optional": true
+        },
+        "@flexent/db-redis": {
+            "optional": true
+        },
+        "mesh-config": {
+            "optional": true
+        }
+    }
+}

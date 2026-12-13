@@ -68,6 +68,10 @@ export const OrderDomain: DomainDef<OrderDomain> = {
 ## Protocol and barrel
 
 - In `protocol.ts`, export the protocol interface mapping domain keys to their domain interfaces. Register those same keys and domain definitions in a typed `ProtocolIndex`.
+- When two protocols expose the same domain, define it in one workspace. Import the named domain from that
+  workspace’s public barrel in the other `protocol.ts`, for example `import { StoreDomain } from '@shop/store-proto'`.
+- Declare only public events here. The backend owns an independent [event catalog](../../flexent-backend/references/events.md).
+  An API adapter selects the events to forward and builds each public payload.
 - Keep signatures in their owning domains. Keep runtime implementations in the service package.
 - In `index.ts`, re-export the public domains, protocol and schema pairs. Keep package consumers on explicit published entry points.
 

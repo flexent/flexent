@@ -40,18 +40,18 @@ describe('bumpPackageText', () => {
             name: '@scope/cli',
             version: '1.0.0',
             bin: {
-                nightshade: './out/cli.js',
+                nightshade: './out/bin/cli.js',
             },
             scripts: {
-                nightshade: 'node out/cli.js',
+                nightshade: 'node out/bin/cli.js',
             },
         }, null, 4);
         const bumped = JSON.parse(bumpPackageText(text, '2.0.0', workspaceNames));
         assert.deepStrictEqual(bumped.bin, {
-            nightshade: './out/cli.js',
+            nightshade: './out/bin/cli.js',
         });
         assert.deepStrictEqual(bumped.scripts, {
-            nightshade: 'node out/cli.js',
+            nightshade: 'node out/bin/cli.js',
         });
     });
 

@@ -14,6 +14,10 @@ Flexent is a toolkit for building scalable applications using the powers of Obje
 
 - **Optional stacks.** Choose the packages the application needs. Projects that adopt the Flexent methodology follow its shared conventions and the microconventions of each package.
 
+- **Database services.** Bind [MongoDB](packages/db-mongo/README.md), [PostgreSQL](packages/db-postgres/README.md) or [Redis](packages/db-redis/README.md) in the app mesh. Install only the services and drivers the app uses.
+
+- **Application events.** [`@flexent/event-dispatcher`](packages/event-dispatcher/README.md) delivers typed events across replicas through Redis or PostgreSQL and supports in-memory delivery. Applications decide which events reach workers, caches or WebSocket clients.
+
 ## Methodology
 
 Frameworkless doesn't mean structureless. [`@flexent/methodology`](./packages/methodology/README.md) describes how Flexent applications are organized: module kinds, directory roles, package layers, state ownership, naming, and recipes for common app shapes. `@flexent/eslint-config` enforces the parts a linter can check.
@@ -108,7 +112,7 @@ export class App extends BaseApp {
 ### Vue 3 frontend
 
 ```ts
-// src/App.ts
+// src/main/App.ts
 export class App extends BaseApp {
 
     constructor(vue: VueApp) {
@@ -123,7 +127,7 @@ export class App extends BaseApp {
 `BaseApp` from `@flexent/stack-frontend` makes every service reactive and provides each `@provide`d class to Vue. It includes a window-scoped input subscription and an app-scoped notification queue. See the [built-in managers](packages/stack-vue/README.md#built-in-managers).
 
 ```ts
-// src/managers/UserManager.ts
+// src/main/managers/UserManager.ts
 @provide('userManager')
 export class UserManager {
 
@@ -148,7 +152,7 @@ export class UserManager {
 ```
 
 ```ts
-// src/managers/NotificationsManager.ts
+// src/main/managers/NotificationsManager.ts
 export enum NotificationLevel {
     INFO = 'info',
     WARN = 'warn',
@@ -184,7 +188,7 @@ export class NotificationsManager {
 ```
 
 ```vue
-<!-- src/components/users/UsersView.vue -->
+<!-- src/main/components/users/UsersView.vue -->
 <script>
 export default {
 

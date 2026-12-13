@@ -1,0 +1,23 @@
+{
+    "name": "@flexent/db-redis",
+    "version": "2.28.0",
+    "description": "Shared and dedicated Redis connections for mesh-ioc",
+    "author": "Boris Okunskiy",
+    "license": "MIT",
+    "type": "module",
+    "sideEffects": false,
+    "exports": {
+        ".": "./out/main/index.js"
+    },
+    "files": [
+        "out/main"
+    ],
+    "scripts": {
+        "test": "NODE_ENV=test mocha"
+    },
+    "peerDependencies": {
+        "mesh-config": "^1.3.4",
+        "mesh-ioc": "^4.3.1",
+        "ioredis": "^5.0.0"
+    }
+}

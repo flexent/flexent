@@ -5,7 +5,7 @@ The default Vue 3 stack: a mesh-ioc composition root whose services are reactive
 ## Usage
 
 ```ts
-// src/App.ts
+// src/main/App.ts
 import { BaseApp } from '@flexent/stack-vue';
 import { App as VueApp } from 'vue';
 
@@ -22,7 +22,7 @@ export class App extends BaseApp {
 ```
 
 ```ts
-// src/managers/UserManager.ts
+// src/main/managers/UserManager.ts
 import { provide } from '@flexent/stack-vue';
 import { dependency } from 'mesh-ioc';
 
@@ -37,7 +37,7 @@ export class UserManager {
 ```
 
 ```js
-// src/views/UsersView.vue
+// src/main/components/users/UsersView.vue
 export default {
     inject: ['userManager'],
 };

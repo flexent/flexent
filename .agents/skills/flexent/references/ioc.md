@@ -1,15 +1,19 @@
 ## Service bindings
 
 - Create the app mesh in `App.ts`. Register services by class. A service has an argument-free constructor and one cached instance per binding.
+- mesh-ioc keys classes by constructor name. Give independent services in one mesh distinct class names. Import aliases preserve the original name.
 - Use an abstract class as a runtime contract when multiple implementations exist. Use an alias when two keys must resolve to the same instance.
 - Bind decoded inputs and externally created resources with `constant`. Prefer class keys. Use an explicit key for values without a class.
 - Keep constructors free of I/O. Read injected configuration when starting the service.
 
-Spoolkeeper binds its PostgreSQL event transport in its server composition root.
+- Use an alias to expose one peer-local handler under two keys. Register the WebSocket scope at the app root.
 
 ```ts
-this.mesh.service(PostgresEventProducer);
-this.mesh.alias(EventProducer, PostgresEventProducer);
+// HttpScope
+this.service(MainHttpHandler);
+this.alias(HttpHandler, MainHttpHandler);
+
+// App
 this.mesh.scope(WsScope);
 ```
 
@@ -21,15 +25,15 @@ this.mesh.scope(WsScope);
 - Resolve services at composition and scope boundaries. Declare a service’s own collaborators as fields.
 
 ```ts
-// Spoolkeeper server
-@dep() private eventConsumer!: EventConsumer;
+// Backend service
+@dep() private events!: AppEvents;
 
-// Spoolkeeper TransactionController
+// Frontend controller
 private api = dependency(this, ApiManager);
 
-// Nightshade CanvasController
-createObjectController(objectId: string) {
-    return this.mesh.connect(new CanvasObjectController(objectId));
+// Parent controller
+createUserController(userId: string) {
+    return this.mesh.connect(new UserController(userId));
 }
 ```
 
@@ -40,8 +44,7 @@ createObjectController(objectId: string) {
 - Register a scope with `mesh.scope(WsScope)`. Inject its provider using the same key. Forward the parent when supplying a scope factory.
 - Bind per-instance inputs before resolving the first handler. Stop scoped subscriptions and release the child when its owner closes.
 - A child can depend on parent services. An app service may create a child through a provider. Keep child services out of app-scoped dependency fields.
-
-Spoolkeeper creates one child per accepted WebSocket connection.
+- Create one child per accepted WebSocket connection.
 
 ```ts
 @scope(WsScope) private createWsScope!: ScopeProvider<WsScope>;
@@ -50,6 +53,6 @@ private onConnection(ws: WebSocket, req: IncomingMessage) {
     const peer = this.createWsScope();
     peer.constant(WebSocket, ws);
     peer.constant(IncomingMessage, req);
-    peer.resolve(WsHandler).init(new URL(req.url || '/', 'http://localhost').pathname);
+    peer.resolve(WsHandler).start();
 }
 ```

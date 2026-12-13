@@ -10,12 +10,12 @@
         ".": "./out/main/index.js"
     },
     "bin": {
-        "bump-version": "./cli/bump-version.mjs",
-        "ls-publish-workspaces": "./cli/ls-publish-workspaces.mjs"
+        "bump-version": "./src/bin/bump-version.mjs",
+        "ls-publish-workspaces": "./src/bin/ls-publish-workspaces.mjs"
     },
     "files": [
         "out",
-        "cli"
+        "src/bin"
     ],
     "scripts": {
         "test": "NODE_ENV=test mocha"

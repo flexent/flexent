@@ -1,8 +1,10 @@
 ## Enforced conventions
 
 - Load `sharedConfigs` from `@flexent/eslint-config`. Add `vueConfigs` from `@flexent/eslint-config-vue` for Vue workspaces.
+- `flexent/source-layout` requires `src/main/` for implementation, `src/bin/` for launchers and `src/test/` for tests and specs. It rejects a nested `bin/` under `src/main/`.
 - `flexent/barrel` requires re-exports in source `index.ts` files. `simple-import-sort/exports` checks their order.
 - `flexent/protocol-package` checks the source allowlist, model/schema and interface/domain pairs, inline envelopes, literal method/event definitions and protocol assembly.
+  Bind each domain from its local file or a named export of a `proto` or `*-proto` workspace.
 - `flexent/error-module` checks the filename-matched subclass, inherited constructor and name, and error re-exports.
 - `flexent/peer-domain` checks the server source root, implementation modules and direct service registrations. Review dynamic bindings and test peer isolation with two scopes.
 - `flexent/application-module` rejects application type manipulation, dangling prepositions, fluent `withX` methods and top-level functions outside helpers. It allows nullable or possibly undefined values and unions of string literals.
@@ -12,7 +14,7 @@
 - `flexent/catch-error` checks the catch binding. The shared storage restrictions confine browser storage access to a storage module.
 - `restrictImports()` checks eager import paths for optional dependencies. Use dynamic imports at the feature boundary.
 - Vue rules enforce Options API, plain script blocks, pure computed getters, template line length and line breaks around content. Shared controls receive props and events. Keep partials outside the pages tree.
-- Run `npx flexent-methodology structure .` for directory checks, including missing protocol entry points and unexpected files that ESLint cannot parse.
+- Run `npx flexent-methodology structure .` to check package roots, server entry files, page directories and protocol files, including assets outside ESLint’s reach.
 
 ## Source and tests
 

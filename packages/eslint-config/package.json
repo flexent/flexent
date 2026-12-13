@@ -6,14 +6,13 @@
     "license": "MIT",
     "type": "module",
     "exports": {
-        ".": "./index.mjs"
+        ".": "./src/main/index.mjs"
     },
     "files": [
-        "index.mjs",
-        "rules"
+        "src/main"
     ],
     "scripts": {
-        "test": "mocha test"
+        "test": "mocha src/test"
     },
     "peerDependencies": {
         "eslint": ">=9"

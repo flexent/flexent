@@ -5,57 +5,109 @@ alwaysApply: true
 
 ## Flexent methodology
 
-- Build full-stack applications as npm workspace monorepos. Include only the parts the application uses.
-- Compose application services through mesh-ioc in the executable’s `App.ts`. A library can use a mesh for its own collaborators and accept shared services from the consuming application.
-- Follow project-specific rules first. Within their scope, directory and package microconventions take precedence over general rules.
-- Keep project-specific extensions alongside Flexent. Apply the same ownership, layering and naming rules to new package roles.
+These conventions apply to all work in the repository. The task determines which parts of the project are in scope.
+Project rules take precedence. Within a package or directory, its local conventions take precedence over general rules.
 
 ## Workspaces
 
-- Declare workspace globs at the private root. Keep a single root lockfile. Give each package a scoped npm name and explicit exports.
-- Start with `packages/util`, `packages/cli`, `packages/server`, `packages/frontend` and `packages/proto` as needed.
-- Use `@flexent/stack-cli` for Commander entry points, `@flexent/stack-backend` for services and `@flexent/stack-frontend` for Vue apps.
-- A single frontend or protocol package may live at `frontend/` or `proto/`. Give each workspace exactly one location.
-- Group multiple services under `backend/api`, `backend/background` and, for shared implementation, `backend/shared`.
-- Group multiple frontends under `frontend/<app>`. Put shared client code in `frontend/shared` and shared CSS in `frontend/stylesheets`.
-- Keep distinct contracts in packages such as `packages/api-proto`. Name specialized packages for their responsibility.
-- Dependencies point from apps to framework, domain and utility packages. Keep domain models independent of transport, persistence and UI.
-- Follow the [package scripts](../../.agents/skills/flexent/references/scripts.md) and [util package conventions](../../.agents/skills/flexent/references/util.md).
+- Flexent repositories use npm workspaces. The private root declares each workspace once and owns the single lockfile.
+- Each package has a scoped npm name and explicit exports. Each distinct protocol has its own workspace.
+- Apps depend on framework, domain and utility packages. Domain models are independent of transport, persistence and UI.
+- Each executable composes its services through mesh-ioc in `src/main/App.ts`. A library may own a mesh and receive
+  shared services from its consumer.
+- Project extensions follow the same ownership, layering and naming conventions.
+
+## Directory structure
+
+The [workspace examples](../../.agents/skills/flexent/references/directory-structure.md) illustrate where code belongs.
+Libraries live under `packages/`. Multiple services use `backend/<service>/` and multiple Vue apps use
+`frontend/<app>/`. The two groups are independent. For example, one server in `packages/server/` can serve
+two apps under `frontend/`.
+
+Every workspace has the same source layout. Unused directories are omitted.
+
+```text
+<workspace>/
+    package.json
+    src/
+        bin/
+        main/
+        test/
+```
+
+- `src/bin/` contains thin executable launchers. The [package scripts](../../.agents/skills/flexent/references/scripts.md)
+  describe entry points and compiled output.
+- `src/main/` contains implementation, including application bindings and lifecycle methods.
+  Directory names in the server and Vue conventions below are relative to `src/main/`.
+- `src/test/` contains tests, fixtures and test helpers. Protocol tests live in consuming workspaces.
+- [Utility modules](../../.agents/skills/flexent/references/util.md) are isomorphic. Commander apps use `@flexent/stack-cli`.
+
+### Server packages
+
+- Services use `@flexent/stack-backend` and follow the [server tree](../../.agents/skills/flexent-backend/SKILL.md).
+  Only `App.ts` and optional `PeerScope.ts` sit directly in `src/main/`.
+- Peer code lives in `auth/`, `http/`, `ws/` and `domains/`. Only `FooDomainImpl.ts` files belong in `domains/`.
+  Each implementation is bound per HTTP request or WebSocket connection.
+- Business logic belongs in `services/` or `services/<category>/`, persistence in `storage/` and external clients
+  in `remotes/<foo>/` with their wire types in `types/`.
+- Replicated events use [`@flexent/event-dispatcher`](../../.agents/skills/flexent-backend/references/events.md).
+  Define event schemas and the catalog in `events/`, independently of Protocomm. Map selected events to
+  public payloads in a separate adapter.
+- App-scoped clients come from `@flexent/db-mongo`, `@flexent/db-postgres` or `@flexent/db-redis`.
+  Application-specific extensions and pools belong in [`src/main/db/`](../../.agents/skills/flexent-backend/references/db.md).
+
+### Vue packages
+
+- Vue apps use `@flexent/stack-frontend` and follow the [Vue trees](../../.agents/skills/flexent-frontend/SKILL.md).
+  Components use plain JavaScript with the Options API.
+- App-wide state belongs in `managers/`, per-instance state in `controllers/` and draft sessions in `sessions/`.
+- RouterManager targets `components/<route>/FooView.vue`. ViteSSG reserves `pages/` for route pages.
+  Both use `components/<route>/partials/` for screen-specific components.
+- Shared controls belong in `components/shared/`, layouts in `components/layouts/` and CSS in `stylesheets/`.
 
 ## Modules and names
 
-- Use `src/main/` for compiled package sources and `src/test/` for their tests. Vue apps use `src/App.ts` and the frontend layout.
-- Every `index.ts` is a sorted barrel of re-exports. Put definitions, imports, registration and side effects in their own modules.
-- Import siblings directly. Name each class module after its one class in PascalCase.
-- Put internal steps in private methods, including steps independent of `this`. Put operations on an entity or format with its owner.
-- Put top-level functions in the util package. In a specialized package use a subject-named module under `src/main/helpers/` only when no class owns the operation. Vue apps use `src/helpers/` for this exception.
-- Name actions with a verb and object, such as `listOrders` or `setTitle`. Use nouns for getters and predicates such as `isReady` for booleans.
-- Ban dangling prepositions (`pathFor`, `idsOf`) and sentence-fragment APIs (`withTitle('Hello')`). Use `getFilePath`, `listIds` and `setTitle('Hello')`.
-- Use `remove` for collection membership and `delete` for destroying an entity. Preserve established wire names.
+- Every `index.ts` contains only sorted re-exports. Imports, definitions, registration and side effects belong elsewhere.
+- Siblings import each other directly. A class module takes the PascalCase name of its one class.
+- Internal steps are private methods, even when independent of `this`. Entities and formats own their operations.
+- Top-level functions belong in util. A subject-named module in `src/main/helpers/` is a last resort for
+  package-specific operations with no class owner.
+- Actions use a verb and object, such as `listOrders` or `setTitle`. Getters use nouns and booleans use predicates like
+  `isReady`. Avoid dangling prepositions (`pathFor`, `idsOf`) and fragments (`withTitle('Hello')`).
+- `remove` ends collection membership and `delete` destroys an entity. Preserve established wire names.
 
 ## Objects and contracts
 
-- Put persistent state in fields, per-call choices in arguments and collaborators in injected services. Give each fact one owner.
-- A class owns state, collaborators or a lifecycle. Reserve static methods for the named constructors `create` and `decode`.
-- Register services with argument-free constructors. Inject with `@dep()` in Node or `dependency(this, Key)` in Vite. Read configuration through an injected dependency.
-- Use aliases for two keys that resolve to one instance. Connect an owned instance with constructor inputs. Create a child mesh for shared per-request, connection or session state. Follow the [IoC examples](../../.agents/skills/flexent/references/ioc.md).
-- Treat files, network input, storage and clipboard data as `unknown`. Decode once at the boundary. Define defaults in the schema or form. Check mutable conditions at the time of the operation.
-- Write explicit fields on named interfaces. Use string literal unions or enums for fixed string choices and simple interface extension for specialization.
-- Keep `Pick`, `Omit`, `Parameters`, `ReturnType`, mapped types, conditional types, intersections and unions of different value shapes out of application code. Keep type manipulation inside specialized libraries that implement generic APIs.
-- Preserve optional fields end to end. Declare absent fields with `?`. Use `T | null` or `T | undefined` when a value can be absent, including a union of string literals.
-- Use `catch (error: any)` or `catch {}`. Log an operation-specific message with `{ error }`. Branch on `error?.name`, `error?.code` or `error?.status` only when recovery differs.
-
-## Package microconventions
-
-- A [protocol package](../../.agents/skills/flexent/references/protocol.md) contains only schema pairs, domain pairs, `protocol.ts` and a barrel. Write method and event envelopes inline.
-- An [error package](../../.agents/skills/flexent/references/errors.md) contains one named error subclass per file and a sorted barrel.
-- Apply the [backend skill](../../.agents/skills/flexent-backend/SKILL.md) when changing server code. Register every domain implementation in the HTTP request or WebSocket connection scope.
-- Apply the [frontend skill](../../.agents/skills/flexent-frontend/SKILL.md) when changing Vue code. Keep managers app-scoped and controllers per instance. Use plain JavaScript Options API components.
+- Each fact has one owner. Fields hold persistent state, arguments express per-call choices and services supply
+  collaborators through dependency injection.
+- Use [nanoevent](../../.agents/skills/flexent/references/conventions.md) for local application events. Pass the owner as the
+  subscription group and call `removeAll(this)` on its event sources when the owner stops.
+- A class owns state, collaborators or a lifecycle. The only static methods are named constructors `create` and `decode`.
+- Registered services have argument-free constructors. Dependencies, including configuration, are injected with
+  `@dep()` in Node or `dependency(this, Key)` in Vite.
+- [IoC examples](../../.agents/skills/flexent/references/ioc.md) cover aliases for one instance under two keys, connected instances
+  with constructor inputs and child meshes for shared request, connection or session state.
+- Files, network input, storage and clipboard data enter as `unknown`. Decode once at the boundary. Defaults belong
+  in the schema or form. Check mutable conditions at the time of the operation.
+- Named interfaces declare fields explicitly. Fixed string choices use literal unions or enums. Specialization uses
+  simple interface extension.
+- `Pick`, `Omit`, `Parameters`, `ReturnType`, mapped types, conditional types, intersections and unions of different
+  value shapes are reserved for specialized libraries implementing generic APIs.
+- Preserve optionality end to end. Fields that may be absent use `?`. Values that may be absent use `T | null` or
+  `T | undefined`, including when `T` is a string literal union.
+- Use `catch (error: any)` or `catch {}`. Log an operation-specific message with `{ error }`. Branch on `error?.name`,
+  `error?.code` or `error?.status` only when recovery differs.
+- A [protocol package](../../.agents/skills/flexent/references/protocol.md) contains only schema pairs, domain pairs, `protocol.ts`
+  and a barrel. Schemas allow one optional category under `schema/`. Method and event envelopes are inline.
+- An [error package](../../.agents/skills/flexent/references/errors.md) has one named error subclass per file and a sorted barrel.
 
 ## Change checks
 
-- Split long methods at a step with a distinct job. Split long classes, files and components at a responsibility boundary. Wrap lines at 120 columns.
-- Simplify compound checks. Remove guards already guaranteed by the decoder or caller contract. Extract at the fourth similar call site when callers change together.
-- Write multi-property object literals over several lines. Follow the [code and lint conventions](../../.agents/skills/flexent/references/style.md).
-- Test public behavior. Run `tsc -b`, lint and the tests of each touched package. Fix drift within scope or record it in `TODO.md`.
+- Split long methods at a distinct step. Split long classes, files and components at a responsibility boundary.
+- Simplify compound checks. Remove guards already guaranteed by the decoder or caller contract. Extract at the fourth
+  similar call site when callers change together.
+- The [code and lint conventions](../../.agents/skills/flexent/references/style.md) use a 120-column limit and multiline
+  object literals for multiple properties.
+- For code changes, test public behavior. Run `tsc -b`, lint and the tests of each touched package.
+  Fix drift within scope or record it in `TODO.md`.
 - Commit only when asked. Use Conventional Commits (`type: short summary`).

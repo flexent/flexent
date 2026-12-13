@@ -2,9 +2,13 @@
     "files": [],
     "references": [
         { "path": "./packages/repo-tools" },
+        { "path": "./packages/db-mongo" },
+        { "path": "./packages/db-postgres" },
+        { "path": "./packages/db-redis" },
         { "path": "./packages/dom" },
         { "path": "./packages/errors" },
         { "path": "./packages/ensemble" },
+        { "path": "./packages/event-dispatcher" },
         { "path": "./packages/jwt" },
         { "path": "./packages/logger" },
         { "path": "./packages/methodology" },

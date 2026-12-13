@@ -21,7 +21,7 @@
         "lint": "eslint .",
         "test": "npm run test --workspaces --if-present",
         "version": "run-s clean compile:ts version:bump",
-        "version:bump": "bump-version && git add **/package.json",
+        "version:bump": "bump-version && npm install --package-lock-only --ignore-scripts --offline --no-audit --no-fund && git add packages/*/package.json package-lock.json",
         "postversion": "npm run publish:workspaces && git push && git push --tags",
         "publish:workspaces": "npm publish $(ls-publish-workspaces) --access=public"
     },

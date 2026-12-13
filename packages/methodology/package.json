@@ -10,11 +10,11 @@
         ".": "./out/main/index.js"
     },
     "bin": {
-        "flexent-methodology": "./cli/flexent-methodology.mjs"
+        "flexent-methodology": "./src/bin/flexent-methodology.mjs"
     },
     "files": [
         "out/main",
-        "cli",
+        "src/bin",
         "AGENTS.md",
         "skills",
         "rules",
@@ -22,8 +22,8 @@
         ".cursor-plugin"
     ],
     "scripts": {
-        "postinstall": "node cli/postinstall.mjs",
-        "rules": "node cli/build-rules.mjs",
+        "postinstall": "node src/bin/postinstall.mjs",
+        "rules": "node src/bin/build-rules.mjs",
         "test": "NODE_ENV=test mocha"
     }
 }
