@@ -1,6 +1,6 @@
 {
     "name": "@flexent/db-redis",
-    "version": "2.29.0",
+    "version": "2.30.0",
     "description": "Shared and dedicated Redis connections for mesh-ioc",
     "author": "Boris Okunskiy",
     "license": "MIT",
