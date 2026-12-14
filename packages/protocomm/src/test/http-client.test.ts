@@ -1,4 +1,5 @@
-import assert from 'assert';
+import assert from 'node:assert/strict';
+import { beforeEach, describe, it } from 'node:test';
 
 import { HttpRequestError } from '../main/errors.js';
 import { FetchOptions, HttpClient } from '../main/HttpClient.js';

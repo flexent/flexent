@@ -1,4 +1,5 @@
-import assert from 'assert';
+import assert from 'node:assert/strict';
+import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import { HttpContext } from '../main/HttpContext.js';
 import { EchoHandler } from './handlers.js';

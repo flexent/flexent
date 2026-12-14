@@ -1,4 +1,7 @@
-import assert from 'node:assert';
+import '../setup.js';
+
+import assert from 'node:assert/strict';
+import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import { SslBumpProxy } from '../../main/SslBumpProxy.js';
 import { certificate, privateKey } from '../certs.js';
@@ -8,10 +11,12 @@ import { UpstreamProxy } from '../upstream.js';
 
 describe('SSL Bumping', () => {
 
-    const upstreamProxy = new UpstreamProxy();
+    let upstreamProxy: UpstreamProxy;
 
-    beforeEach(() => upstreamProxy.start(0));
-    beforeEach(() => upstreamProxy.reset());
+    beforeEach(async () => {
+        upstreamProxy = new UpstreamProxy();
+        await upstreamProxy.start(0);
+    });
     afterEach(() => upstreamProxy.shutdown(true));
 
     describe('passthrough', () => {
@@ -42,7 +47,7 @@ describe('SSL Bumping', () => {
             assert.strictEqual(res2.text, 'You requested POST /bar over https\nHello world!');
         }
 
-        context('direct connection', () => {
+        describe('direct connection', () => {
             beforeEach(() => {
                 sslBumpProxy.defaultUpstream = null;
             });
@@ -53,7 +58,7 @@ describe('SSL Bumping', () => {
             });
         });
 
-        context('connection via upstream proxy', () => {
+        describe('connection via upstream proxy', () => {
             beforeEach(() => {
                 sslBumpProxy.defaultUpstream = {
                     host: `localhost:${upstreamProxy.getServerPort()}`,

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mock } from 'node:test';
+import { describe, it, mock } from 'node:test';
 
 import { Config, MapConfig } from 'mesh-config';
 import { Mesh } from 'mesh-ioc';

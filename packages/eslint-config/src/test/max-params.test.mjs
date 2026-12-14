@@ -1,7 +1,7 @@
-import { RuleTester } from 'eslint';
 import typescriptEslint from 'typescript-eslint';
 
 import { maxParams } from '../main/rules/max-params.mjs';
+import { RuleTester } from './RuleTester.mjs';
 
 const ruleTester = new RuleTester({
     languageOptions: {

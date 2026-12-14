@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { IncomingMessage } from 'node:http';
 import { PassThrough } from 'node:stream';
+import { describe, it } from 'node:test';
 
 import { WsProxyRelay } from '../main/types.js';
 import { WsProxy } from '../main/WsProxy.js';

@@ -1,6 +1,5 @@
-import { RuleTester } from 'eslint';
-
 import { staticMembers } from '../main/rules/static-members.mjs';
+import { RuleTester } from './RuleTester.mjs';
 
 const ruleTester = new RuleTester();
 

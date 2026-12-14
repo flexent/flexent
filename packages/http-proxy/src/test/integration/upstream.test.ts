@@ -1,4 +1,7 @@
-import assert from 'node:assert';
+import '../setup.js';
+
+import assert from 'node:assert/strict';
+import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import { certificate } from '../certs.js';
 import { HTTP_PORT, HTTPS_PORT } from '../env.js';
@@ -7,10 +10,12 @@ import { UpstreamProxy } from '../upstream.js';
 
 describe('Upstream Proxy', () => {
 
-    const upstreamProxy = new UpstreamProxy();
+    let upstreamProxy: UpstreamProxy;
 
-    beforeEach(() => upstreamProxy.start(0));
-    beforeEach(() => upstreamProxy.reset());
+    beforeEach(async () => {
+        upstreamProxy = new UpstreamProxy();
+        await upstreamProxy.start(0);
+    });
     afterEach(() => upstreamProxy.shutdown(true));
 
     describe('http', () => {

@@ -1,7 +1,7 @@
-import { RuleTester } from 'eslint';
 import typescriptEslint from 'typescript-eslint';
 
 import { catchError } from '../main/rules/catch-error.mjs';
+import { RuleTester } from './RuleTester.mjs';
 
 const ruleTester = new RuleTester({
     languageOptions: {

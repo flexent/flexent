@@ -13,14 +13,16 @@
         "compile:ts": "tsc -b",
         "dev:ts": "tsc -b -w",
         "lint": "eslint .",
-        "test": "npm run test --workspaces --if-present"
+        "test": "npm run compile:ts && npm run test --workspaces --if-present"
     }
 }
 ```
 
 ## Workspace scripts
 
-- Use a package-local `test` for packages with tests. Use `npm run test -w @org/package` for a focused run.
+- Give each workspace with tests a `test` script. Run one workspace with `npm test -w @org/package`.
+- Use `node:test`. Run compiled tests with `node --test 'out/test/**/*.test.js'`. For backend suites, set
+  `NODE_ENV=test` before starting Node. See [backend tests](../../flexent-backend/references/test.md).
 - Point published TypeScript entry points at compiled JavaScript. Include the declarations and runtime assets in the package.
 - Point the npm `bin` field at `out/bin/cli.js` for `src/bin/cli.ts`. Include `out/bin` and `out/main` in the published files.
 - For an uncompiled launcher such as `src/bin/tool.mjs`, point `bin` at that file. Include `src/bin` in the package and import compiled code from `../../out/main/`.

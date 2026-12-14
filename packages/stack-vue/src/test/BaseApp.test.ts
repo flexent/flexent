@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { getEventListeners } from 'node:events';
+import { describe, it } from 'node:test';
 
 import { InputStateManager } from '@flexent/dom';
 import { createRenderer, createSSRApp, defineComponent, h, inject } from 'vue';

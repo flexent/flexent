@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { PassThrough } from 'node:stream';
+import { describe, it } from 'node:test';
 
 import { pipeBidirectional } from '../main/util/pipe.js';
 

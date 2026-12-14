@@ -266,7 +266,7 @@ export const sharedConfigs = [
     {
         files: ['**/*.test.{ts,mjs}'],
         rules: {
-            // To allow Mocha paddings that improve test readability
+            // Allow blank lines around test suite bodies.
             '@inca/no-blank-lines-in-blocks/no-blank-lines-in-blocks': 'off',
             'max-lines-per-function': 'off',
             '@stylistic/padded-blocks': 'off',
@@ -277,7 +277,11 @@ export const sharedConfigs = [
                     property: 'only',
                 },
                 {
-                    object: 'context',
+                    object: 'suite',
+                    property: 'only',
+                },
+                {
+                    object: 'test',
                     property: 'only',
                 },
                 {

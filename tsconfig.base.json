@@ -21,6 +21,6 @@
             "DOM",
             "DOM.Iterable"
         ],
-        "types": ["node", "mocha"]
+        "types": ["node"]
     }
 }

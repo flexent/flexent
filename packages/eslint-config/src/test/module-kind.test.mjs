@@ -1,6 +1,5 @@
-import { RuleTester } from 'eslint';
-
 import { moduleKind } from '../main/rules/module-kind.mjs';
+import { RuleTester } from './RuleTester.mjs';
 
 const ruleTester = new RuleTester();
 

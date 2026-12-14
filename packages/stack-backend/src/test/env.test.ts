@@ -1,7 +1,8 @@
-import assert from 'node:assert';
+import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import {
     assertEnv,
@@ -16,12 +17,6 @@ const KEY_SHARED = 'FLEXENT_ENV_TEST_SHARED';
 
 describe('isLikelyTestRunner', () => {
 
-    it('detects mocha binaries', () => {
-        assert.strictEqual(isLikelyTestRunner(['node', '/app/node_modules/.bin/mocha']), true);
-        assert.strictEqual(isLikelyTestRunner(['node', '/app/node_modules/mocha/bin/mocha.js']), true);
-        assert.strictEqual(isLikelyTestRunner(['node', 'C:\\app\\node_modules\\.bin\\mocha.cmd']), true);
-    });
-
     it('detects test files', () => {
         assert.strictEqual(isLikelyTestRunner(['node', './out/foo.test.js']), true);
         assert.strictEqual(isLikelyTestRunner(['node', './out/foo.test.mjs']), true);
@@ -30,7 +25,6 @@ describe('isLikelyTestRunner', () => {
 
     it('ignores regular app entrypoints', () => {
         assert.strictEqual(isLikelyTestRunner(['node', './out/main/index.js']), false);
-        assert.strictEqual(isLikelyTestRunner(['node', './scripts/mocha-reporter.js']), false);
     });
 
 });

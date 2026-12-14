@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { getEventListeners } from 'node:events';
+import { describe, it } from 'node:test';
 
 import { InputStateManager } from '../main/InputStateManager.js';
 

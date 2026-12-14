@@ -1,3 +1,5 @@
+import { after, before } from 'node:test';
+
 import { HTTP_PORT, HTTPS_PORT } from './env.js';
 import { patchDnsLookup } from './fake-dns.js';
 import { httpServer, httpsServer, startServer } from './server.js';
@@ -16,6 +18,5 @@ before(async () => {
 });
 
 after(async () => {
-    httpServer.close();
-    httpsServer.close();
+    await Promise.all([httpServer[Symbol.asyncDispose](), httpsServer[Symbol.asyncDispose]()]);
 });

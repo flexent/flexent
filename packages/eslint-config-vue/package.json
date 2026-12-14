@@ -12,7 +12,7 @@
         "src/main"
     ],
     "scripts": {
-        "test": "mocha src/test"
+        "test": "node --test 'src/test/**/*.test.mjs'"
     },
     "peerDependencies": {
         "eslint": ">=9",

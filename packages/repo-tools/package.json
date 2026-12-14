@@ -18,7 +18,7 @@
         "src/bin"
     ],
     "scripts": {
-        "test": "NODE_ENV=test mocha"
+        "test": "NODE_ENV=test node --test 'out/test/**/*.test.js'"
     },
     "dependencies": {
         "airtight": "^5.7.2",

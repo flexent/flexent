@@ -12,7 +12,7 @@
         "out"
     ],
     "scripts": {
-        "test": "NODE_ENV=test mocha"
+        "test": "NODE_ENV=test node --test 'out/test/**/*.test.js'"
     },
     "peerDependencies": {
         "@flexent/errors": "^2.30.0",

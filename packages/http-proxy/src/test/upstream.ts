@@ -1,5 +1,6 @@
 import http from 'node:http';
 import net from 'node:net';
+import { setTimeout } from 'node:timers/promises';
 
 import { BaseProxy } from '../main/BaseProxy.js';
 import { certificate } from './certs.js';
@@ -28,13 +29,6 @@ export class UpstreamProxy extends BaseProxy {
         return [...super.getCACertificates(), certificate];
     }
 
-    reset() {
-        this.interceptedHttpRequest = null;
-        this.interceptedConnectRequest = null;
-        this.errorOnConnect = null;
-        this.delayOnConnect = 0;
-    }
-
     override async onConnect(req: http.IncomingMessage, clientSocket: net.Socket) {
         this.interceptedConnectRequest = req;
         await super.onConnect(req, clientSocket);
@@ -52,7 +46,7 @@ export class UpstreamProxy extends BaseProxy {
 
     async simulateConnectDelay() {
         if (this.delayOnConnect) {
-            await new Promise(r => setTimeout(r, this.delayOnConnect));
+            await setTimeout(this.delayOnConnect, undefined, { ref: false });
         }
     }
 

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { beforeEach, describe, it } from 'node:test';
 
 import { RedisService } from '@flexent/db-redis';
 import { Logger } from '@flexent/logger';

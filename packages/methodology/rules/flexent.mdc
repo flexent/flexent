@@ -48,8 +48,8 @@ Every workspace has the same source layout. Unused directories are omitted.
 ### Server packages
 
 - Services use `@flexent/stack-backend` and follow the [server tree](../skills/flexent-backend/SKILL.md).
-  Only `App.ts` and optional `PeerScope.ts` sit directly in `src/main/`.
-- See the [backend testing guide](../skills/flexent-backend/references/test.md) for per-test setup and database fixtures.
+  Only `App.ts` and optional `PeerScope.ts` sit directly in `src/main/`. See the
+  [backend testing guide](../skills/flexent-backend/references/test.md) for per-test setup and database fixtures.
 - Peer code lives in `auth/`, `http/`, `ws/` and `domains/`. Only `FooDomainImpl.ts` files belong in `domains/`.
   Each implementation is bound per HTTP request or WebSocket connection.
 - Business logic belongs in `services/` or `services/<category>/`, persistence in `storage/` and external clients

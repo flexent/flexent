@@ -14,12 +14,7 @@ export function getEnvName() {
 }
 
 export function isLikelyTestRunner(argv: string[] = process.argv) {
-    for (const arg of argv) {
-        if (isMochaPath(arg) || isTestFilePath(arg)) {
-            return true;
-        }
-    }
-    return false;
+    return argv.some(arg => isTestFilePath(arg));
 }
 
 export function loadEnvFile(path: string, override = false) {
@@ -87,10 +82,6 @@ function findMismatches(expected: NodeJS.Dict<string>) {
         }
     }
     return mismatches;
-}
-
-function isMochaPath(arg: string) {
-    return /(?:^|[/\\])_?mocha(?:\.js|\.cjs|\.mjs|\.cmd|\.exe)?$/.test(arg);
 }
 
 function isTestFilePath(arg: string) {

@@ -1,4 +1,5 @@
-import assert from 'node:assert';
+import assert from 'node:assert/strict';
+import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import { runtime } from '../runtime.js';
 

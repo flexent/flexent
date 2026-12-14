@@ -1,4 +1,7 @@
-import assert from 'node:assert';
+import '../setup.js';
+
+import assert from 'node:assert/strict';
+import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import { certificate } from '../certs.js';
 import { HTTPS_PORT } from '../env.js';
@@ -24,7 +27,7 @@ describe('Retry on connect', () => {
     });
     afterEach(() => proxy.shutdown(true));
 
-    context('on delay', () => {
+    describe('on delay', () => {
 
         beforeEach(() => {
             upstream.delayOnConnect = 60000;
@@ -65,7 +68,7 @@ describe('Retry on connect', () => {
 
     });
 
-    context('on error', () => {
+    describe('on error', () => {
 
         beforeEach(() => {
             upstream.errorOnConnect = new Error('Boom');

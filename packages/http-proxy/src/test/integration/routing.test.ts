@@ -1,5 +1,8 @@
-import assert from 'node:assert';
+import '../setup.js';
+
+import assert from 'node:assert/strict';
 import http from 'node:http';
+import { afterEach, beforeEach, describe, it } from 'node:test';
 import tls from 'node:tls';
 
 import { RoutingProxy } from '../../main/RoutingProxy.js';
@@ -11,20 +14,17 @@ import { UpstreamProxy } from '../upstream.js';
 
 describe('Routing Proxy', () => {
 
-    const fooProxy = new UpstreamProxy();
-    beforeEach(() => fooProxy.start(0));
-    beforeEach(() => fooProxy.reset());
-    afterEach(() => fooProxy.shutdown(true));
+    let fooProxy: UpstreamProxy;
+    let barProxy: UpstreamProxy;
+    let routingProxy: RoutingProxy;
 
-    const barProxy = new UpstreamProxy();
-    beforeEach(() => barProxy.start(0));
-    beforeEach(() => barProxy.reset());
-    afterEach(() => barProxy.shutdown(true));
-
-    const routingProxy = new RoutingProxy();
-    beforeEach(() => routingProxy.start(0));
-    beforeEach(() => {
-        routingProxy.clearRoutes();
+    beforeEach(async () => {
+        fooProxy = new UpstreamProxy();
+        barProxy = new UpstreamProxy();
+        routingProxy = new RoutingProxy();
+        await fooProxy.start(0);
+        await barProxy.start(0);
+        await routingProxy.start(0);
         routingProxy.insertRoute({
             hostPattern: /^foo\.local:\d+$/.source,
             upstream: {
@@ -38,7 +38,12 @@ describe('Routing Proxy', () => {
             },
         });
     });
-    afterEach(() => routingProxy.shutdown(true));
+
+    afterEach(async () => {
+        await routingProxy.shutdown(true);
+        await barProxy.shutdown(true);
+        await fooProxy.shutdown(true);
+    });
 
     describe('http', () => {
 

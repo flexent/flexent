@@ -28,5 +28,6 @@
 - Keep methods within 50 lines. Extract a private step when it has a distinct job. Keep source lines within 120 columns.
 - Use `for…of` for iteration and simple array methods for projections. Avoid `forEach`, accumulator loops written with `reduce`, `as const` and `satisfies`.
 - Document each class and non-obvious method contract. Comments explain ownership and guarantees.
-- Build before running compiled Mocha tests. Test public behavior and failure recovery. Keep private steps private.
+- Import tests and lifecycle hooks from `node:test` and assertions from `node:assert/strict`.
+- Compile TypeScript before running tests with `node --test`. Test public behavior and failure recovery.
 - Commit only on request. Use a lowercase Conventional Commit summary without a trailing period.

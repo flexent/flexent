@@ -1,4 +1,6 @@
-import assert from 'assert';
+import assert from 'node:assert/strict';
+import { afterEach, beforeEach, describe, it } from 'node:test';
+
 import { dep } from 'mesh-ioc';
 
 import { HttpChain } from '../main/index.js';

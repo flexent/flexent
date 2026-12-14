@@ -24,6 +24,6 @@
     "scripts": {
         "postinstall": "node src/bin/postinstall.mjs",
         "rules": "node src/bin/build-rules.mjs",
-        "test": "NODE_ENV=test mocha"
+        "test": "NODE_ENV=test node --test 'out/test/**/*.test.js'"
     }
 }
