@@ -1,6 +1,6 @@
 ## One remote per external system
 
-- Decode the provider payload with a schema kept beside the client.
+- Keep schemas specific to a third-party provider beside its client. For a service you own, import its protocol.
 - Bind `BillingRemote` once in [App.ts](app.md). Keep the provider URL, wire names and request timeout inside this directory.
 
 ### `src/main/remotes/billing/types/BillingRequest.ts`

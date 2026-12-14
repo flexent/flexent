@@ -21,7 +21,7 @@ export class WsServer {
 
     @dep() private http!: HttpServer;
     @scope(WsScope) private createPeer!: ScopeProvider<WsScope>;
-    private sockets!: WebSocketServer;
+    private sockets?: WebSocketServer;
 
     start() {
         const server = this.http.getServer();
@@ -36,8 +36,13 @@ export class WsServer {
     }
 
     async stop() {
-        const closed = new Promise<void>(resolve => this.sockets.close(() => resolve()));
-        for (const ws of this.sockets.clients) {
+        const sockets = this.sockets;
+        if (!sockets) {
+            return;
+        }
+        this.sockets = undefined;
+        const closed = new Promise<void>(resolve => sockets.close(() => resolve()));
+        for (const ws of sockets.clients) {
             ws.close(1001, 'Server stopping');
         }
         await closed;

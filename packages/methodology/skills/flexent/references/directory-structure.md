@@ -73,8 +73,8 @@ frontend/
 - Each executable owns its bindings and startup in `src/main/App.ts`.
 - Shared server code lives in `backend/shared/src/main/`. Each consuming service binds its own dependencies.
 - Shared client modules live in `frontend/shared/src/main/` and shared CSS in `frontend/stylesheets/src/main/`.
-- Each protocol workspace owns one contract. For example, distinct APIs can use `packages/api-proto/` and
-  `packages/admin-proto/`.
+- Group related contracts in the owning protocol workspace. For example, `packages/admin-proto/` can
+  own admin entities, query specs and events. Import shared models from the protocol that defines them.
 - A workspace move preserves the internal source tree and updates the root globs, TypeScript references,
   scripts and build paths together.
 
@@ -129,6 +129,8 @@ packages/
             main/
                 schema/
                     Order.ts
+                    OrderInfo.ts
+                    OrderItem.ts
                     billing/
                         Invoice.ts
                 domains/

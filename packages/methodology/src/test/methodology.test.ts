@@ -116,7 +116,7 @@ describe('Methodology', () => {
             checkLinks(file);
         }
         const references = '.agents/skills/flexent/references/';
-        for (const name of ['directory-structure', 'backend', 'frontend']) {
+        for (const name of ['directory-structure', 'backend', 'frontend', 'protocol', 'style']) {
             checkLinks(references + name + '.md');
         }
         const workspaces = listTreePaths(references + 'directory-structure.md');
@@ -146,11 +146,6 @@ describe('Methodology', () => {
         const events = read(examples + 'events.md');
         assert.ok(events.includes('extends EventDispatcher<typeof eventCatalog>'));
         assert.ok(events.includes('readonly catalog = eventCatalog;'));
-        const catalog = events.split('## Choose a transport')[0];
-        assert.ok(catalog.includes('orderChanged: OrderChangedEventSchema'));
-        assert.ok(catalog.includes('new Schema<OrderChangedEvent>'));
-        assert.doesNotMatch(catalog, /@flexent\/protocomm|\/proto['"]|apiProtocol|ProtocolIndex/);
-        assert.ok(events.includes('data: { order: { id: data.orderId } }'));
         assert.ok(events.includes('this.events.removeAll(this)'));
         assert.ok(events.includes('@flexent/event-dispatcher/postgres'));
         assert.ok(events.includes('@flexent/event-dispatcher/redis'));
@@ -175,11 +170,14 @@ describe('Methodology', () => {
             'src/main/domains/OrderDomainImpl.ts',
             'src/main/db/BlockingRedisPool.ts',
             'src/main/events/AppEvents.ts',
-            'src/main/events/OrderChangedEvent.ts',
             'src/main/events/ApiProtocolEvents.ts',
             'src/main/storage/OrderStorage.ts',
             'src/main/remotes/billing/BillingRemote.ts',
             'src/main/services/orders/OrderService.ts',
+            'src/main/domains/ArticleDomain.ts',
+            'src/test/TestRuntime.ts',
+            'src/test/TestWorld.ts',
+            'src/test/domains/OrderDomain.test.ts',
             'src/test/Events.test.ts',
             'src/test/OrderService.test.ts',
         ]);

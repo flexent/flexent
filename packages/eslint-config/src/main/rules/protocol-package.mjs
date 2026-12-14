@@ -5,12 +5,15 @@ import { constant, declaration, isBarrel, moduleStatements, sourcePath } from '.
 export const protocolPackage = {
     meta: {
         type: 'problem',
+        fixable: 'whitespace',
         schema: [],
         messages: {
             layout: 'Protocol sources contain only schema pairs, domain pairs, main/protocol.ts and main/index.ts.',
             schema: 'Export the filename-matched model followed by its Airtight Schema<Model> constant.',
+            fields: 'List fields explicitly and use a whole schema for each nested model.',
             domain: 'Export the filename-matched domain interface and a literal DomainDef of that interface.',
-            envelope: 'Declare method parameters, Promise results and Event payloads as inline objects.',
+            envelopeLines: 'Put each envelope field on its own line, including single fields.',
+            envelope: 'Use inline request, response and event objects with named fields for models and specs.',
             protocol: 'Export a domain map interface and its typed ProtocolIndex with matching domain bindings.',
             barrel: 'Keep only sorted re-exports in the protocol barrel.',
         },
@@ -25,7 +28,7 @@ export const protocolPackage = {
                 if (/^main\/schema\/(?:[^/]+\/)?[A-Z]\w*\.ts$/.test(path)) {
                     messageId = checkSchema(nodes, name, program);
                 } else if (/^main\/domains\/[A-Z]\w*Domain\.ts$/.test(path)) {
-                    messageId = checkDomain(nodes, name, program);
+                    messageId = checkDomain(nodes, name, program, context);
                 } else if (path === 'main/protocol.ts') {
                     messageId = checkProtocol(nodes, program);
                 } else if (path === 'main/index.ts') {
@@ -85,6 +88,24 @@ function checkSchema(nodes, name, program) {
         !typedConstruction(schema.init, ctor, name)) {
         return 'schema';
     }
+    const definition = schema.init.arguments[0];
+    if (!explicitFields(definition)) {
+        return 'fields';
+    }
+    const fields = objectFields(definition);
+    const properties = fields.get('properties');
+    if (fields.has('properties') && !explicitFields(properties)) {
+        return 'fields';
+    }
+    // A pure dictionary describes dynamic keys and has no named fields to inherit.
+    const dictionary = fields.has('additionalProperties') && properties?.properties.length === 0;
+    if (model.type === 'TSInterfaceDeclaration' && model.extends.length && !dictionary) {
+        return 'fields';
+    }
+}
+
+function explicitFields(node) {
+    return node?.type === 'ObjectExpression' && node.properties.every(property => property.type === 'Property');
 }
 
 function inlineMember(member, event) {
@@ -96,7 +117,7 @@ function inlineMember(member, event) {
         typeArgument(member.typeAnnotation?.typeAnnotation, event)?.type === 'TSTypeLiteral';
 }
 
-function checkDomain(nodes, name, program) {
+function checkDomain(nodes, name, program, context) {
     const model = declaration(nodes[0]);
     const def = constant(nodes[1]);
     const type = importedName(program, '@flexent/protocomm', 'DomainDef');
@@ -110,6 +131,56 @@ function checkDomain(nodes, name, program) {
     if (model.extends.length || !model.body.body.every(member => inlineMember(member, event))) {
         return 'envelope';
     }
+    const fields = objectFields(def.init);
+    const methods = objectFields(fields.get('methods'));
+    const events = objectFields(fields.get('events'));
+    for (const member of model.body.body) {
+        const key = member.key.name ?? member.key.value;
+        if (member.type === 'TSMethodSignature') {
+            const method = objectFields(methods.get(key));
+            checkEnvelopeLines(context, member.params[0].typeAnnotation.typeAnnotation);
+            checkEnvelopeLines(context, typeArgument(member.returnType.typeAnnotation, 'Promise'));
+            checkEnvelopeLines(context, method.get('params'));
+            checkEnvelopeLines(context, method.get('returns'));
+        } else {
+            checkEnvelopeLines(context, typeArgument(member.typeAnnotation.typeAnnotation, event));
+            checkEnvelopeLines(context, objectFields(events.get(key)).get('params'));
+        }
+    }
+}
+
+function checkEnvelopeLines(context, node) {
+    const fields = node.members ?? node.properties;
+    if (!fields.length) {
+        return;
+    }
+    const source = context.sourceCode;
+    const closing = source.getLastToken(node);
+    const breaks = [];
+    let previous = node;
+    for (const field of [...fields, closing]) {
+        const line = previous === node ? node.loc.start.line : previous.loc.end.line;
+        if (field.loc.start.line === line) {
+            breaks.push(field);
+        }
+        previous = field;
+    }
+    if (!breaks.length) {
+        return;
+    }
+    context.report({
+        node,
+        messageId: 'envelopeLines',
+        fix(fixer) {
+            const indent = source.lines[node.loc.start.line - 1].match(/^\s*/)[0];
+            const newline = source.text.includes('\r\n') ? '\r\n' : '\n';
+            return breaks.map(field => {
+                const before = source.getTokenBefore(field, { includeComments: true });
+                const range = [before.range[1], field.range[0]];
+                return fixer.replaceTextRange(range, newline + indent + (field === closing ? '' : '    '));
+            });
+        },
+    });
 }
 
 function objectFields(node) {
@@ -130,8 +201,8 @@ function hasDomainFields(init, members) {
         const name = member.key?.name ?? member.key?.value;
         const isMethod = member.type === 'TSMethodSignature';
         const def = objectFields(isMethod ? methodDefs.get(name) : eventDefs.get(name));
-        return def.get('params')?.type === 'ObjectExpression' && (!isMethod ||
-            (def.get('returns')?.type === 'ObjectExpression' && ['command', 'query'].includes(def.get('type')?.value)));
+        return explicitFields(def.get('params')) && (!isMethod ||
+            (explicitFields(def.get('returns')) && ['command', 'query'].includes(def.get('type')?.value)));
     });
 }
 

@@ -7,6 +7,9 @@ Project rules take precedence. Within a package or directory, its local conventi
 
 - Flexent repositories use npm workspaces. The private root declares each workspace once and owns the single lockfile.
 - Each package has a scoped npm name and explicit exports. Each distinct protocol has its own workspace.
+- Protocols own contracts exchanged across applications, processes and replicas. Define domain entities
+  and create, update and query specs there. Reuse their schemas across transports. Add an `EntityInfo`
+  projection only when a list, query or event needs a smaller representation.
 - Apps depend on framework, domain and utility packages. Domain models are independent of transport, persistence and UI.
 - Each executable composes its services through mesh-ioc in `src/main/App.ts`. A library may own a mesh and receive
   shared services from its consumer.
@@ -40,14 +43,14 @@ Every workspace has the same source layout. Unused directories are omitted.
 ### Server packages
 
 - Services use `@flexent/stack-backend` and follow the [server tree](../../.agents/skills/flexent-backend/SKILL.md).
-  Only `App.ts` and optional `PeerScope.ts` sit directly in `src/main/`.
+  Only `App.ts` and optional `PeerScope.ts` sit directly in `src/main/`. See the
+  [backend testing guide](../../.agents/skills/flexent-backend/references/test.md) for per-test setup and database fixtures.
 - Peer code lives in `auth/`, `http/`, `ws/` and `domains/`. Only `FooDomainImpl.ts` files belong in `domains/`.
   Each implementation is bound per HTTP request or WebSocket connection.
 - Business logic belongs in `services/` or `services/<category>/`, persistence in `storage/` and external clients
-  in `remotes/<foo>/` with their wire types in `types/`.
+  in `remotes/<foo>/`. Keep types private to a third-party client in its `types/` directory.
 - Replicated events use [`@flexent/event-dispatcher`](../../.agents/skills/flexent-backend/references/events.md).
-  Define event schemas and the catalog in `events/`, independently of Protocomm. Map selected events to
-  public payloads in a separate adapter.
+  The backend registers protocol schemas in its `events/` catalog. An adapter forwards selected events to clients.
 - App-scoped clients come from `@flexent/db-mongo`, `@flexent/db-postgres` or `@flexent/db-redis`.
   Application-specific extensions and pools belong in [`src/main/db/`](../../.agents/skills/flexent-backend/references/db.md).
 
@@ -84,8 +87,7 @@ Every workspace has the same source layout. Unused directories are omitted.
   with constructor inputs and child meshes for shared request, connection or session state.
 - Files, network input, storage and clipboard data enter as `unknown`. Decode once at the boundary. Defaults belong
   in the schema or form. Check mutable conditions at the time of the operation.
-- Named interfaces declare fields explicitly. Fixed string choices use literal unions or enums. Specialization uses
-  simple interface extension.
+- Named interfaces declare fields explicitly. Fixed string choices use literal unions or enums.
 - `Pick`, `Omit`, `Parameters`, `ReturnType`, mapped types, conditional types, intersections and unions of different
   value shapes are reserved for specialized libraries implementing generic APIs.
 - Preserve optionality end to end. Fields that may be absent use `?`. Values that may be absent use `T | null` or
@@ -93,7 +95,16 @@ Every workspace has the same source layout. Unused directories are omitted.
 - Use `catch (error: any)` or `catch {}`. Log an operation-specific message with `{ error }`. Branch on `error?.name`,
   `error?.code` or `error?.status` only when recovery differs.
 - A [protocol package](../../.agents/skills/flexent/references/protocol.md) contains only schema pairs, domain pairs, `protocol.ts`
-  and a barrel. Schemas allow one optional category under `schema/`. Method and event envelopes are inline.
+  and a barrel. Schemas allow one optional category under `schema/`.
+- Declare every field explicitly in each protocol interface and its Airtight schema. Define `Entity` and
+  `EntityInfo` independently. Never inherit fields or extract a schema’s property map. Reuse whole schemas
+  for nested fields, such as `spec: OrderUpdateSpecSchema.schema`.
+- In domains, avoid named `*Request`, `*Response` and `*Event` envelopes. Prefer inline objects such as
+  `{ order: Order }` and `Event<{ order: OrderInfo }>`. This lets the protocol add optional fields without
+  changing the entity schema or breaking the existing payload shape. In domain interfaces and `DomainDef`,
+  put every envelope field on its own line, even a single field. Keep empty envelopes as `{}`.
+- Follow the [complete Protocomm CRUD example](../../.agents/skills/flexent-backend/references/crud.md). Keep IDs outside `spec`. In updates,
+  omitted or `undefined` fields stay unchanged and `null` clears a nullable field.
 - An [error package](../../.agents/skills/flexent/references/errors.md) has one named error subclass per file and a sorted barrel.
 
 ## Change checks

@@ -1,25 +1,10 @@
 ## Application events
 
-- Define event names and payloads in the backend. The catalog and its schemas must work without Protocomm or a protocol workspace.
-- Keep one schema per event name. The schema supplies the TypeScript payload type and validates data before sending and after receiving.
-- When several services share events, put the catalog and its schemas in `backend/shared/src/main/events/`.
-
-### `src/main/events/OrderChangedEvent.ts`
-
-- Include only the data subscribers need. This example uses Airtight. Any schema with a typed `decode(value: unknown)` method works.
-
-```ts
-import { Schema } from 'airtight';
-
-export interface OrderChangedEvent {
-    orderId: string;
-}
-
-export const OrderChangedEventSchema = new Schema<OrderChangedEvent>({
-    type: 'object',
-    properties: { orderId: { type: 'string' } },
-});
-```
+- Register event names in the backend catalog. Import payload schemas from the owning protocol.
+  Several events can use the same schema. This catalog carries the compact order summary between replicas.
+- The dispatcher infers the payload type and calls the schema's `decode` before sending and after receiving.
+  It accepts any schema with a typed `decode(value: unknown)` method.
+- Services that share a catalog can keep it in `backend/shared/src/main/events/`.
 
 ### `src/main/events/AppEvents.ts`
 
@@ -28,11 +13,10 @@ export const OrderChangedEventSchema = new Schema<OrderChangedEvent>({
 
 ```ts
 import { EventDispatcher } from '@flexent/event-dispatcher';
-
-import { OrderChangedEventSchema } from './OrderChangedEvent.js';
+import { OrderInfoSchema } from '@shop/proto';
 
 export const eventCatalog = {
-    orderChanged: OrderChangedEventSchema,
+    orderChanged: OrderInfoSchema,
 };
 
 export class AppEvents extends EventDispatcher<typeof eventCatalog> {
@@ -57,7 +41,7 @@ export class AppEvents extends EventDispatcher<typeof eventCatalog> {
 - Inject `AppEvents` into [OrderService](orders.md). Publish after the write commits.
 
 ```ts
-await this.events.publish('orderChanged', { orderId: order.id });
+await this.events.publish('orderChanged', info);
 ```
 
 - A publishing process can skip `start()` if it receives no events. A listening publisher receives its own event through its subscription.
@@ -67,10 +51,10 @@ await this.events.publish('orderChanged', { orderId: order.id });
 
 - Register listeners once before starting the dispatcher. Stop the dispatcher before closing the database clients.
 - Use `subscribe` for one event. Use `subscribeAll` to receive every event as `{ type, data }`.
-- A cache can invalidate a key without any WebSocket or Protocomm dependencies.
+- A cache can subscribe directly to the dispatcher.
 
 ```ts
-this.events.subscribe('orderChanged', ({ data }) => this.cache.delete(data.orderId), this);
+this.events.subscribe('orderChanged', ({ data }) => this.cache.delete(data.id), this);
 ```
 
 - Call the returned nanoevent subscription to remove one registration.
@@ -81,13 +65,13 @@ this.events.subscribe('orderChanged', ({ data }) => this.cache.delete(data.order
 
 ## Selective WebSocket delivery
 
-- Follow A3's split. An app-scoped adapter maps selected backend events to Protocomm. Each [WebSocket peer](ws.md) owns its subscription filters.
-- Only register routes for events that clients may receive. Build the public payload explicitly. Keep internal routing metadata off the wire.
+- An app-scoped adapter maps selected backend events to Protocomm. Each [WebSocket peer](ws.md) owns its subscription filters.
+- Only register routes for events that clients may receive. Put the approved fields in the domain’s inline envelope.
 
 ### `src/main/events/ApiProtocolEvents.ts`
 
 - Map `orderChanged` to the [protocol event](../../flexent/references/protocol.md) `Order.orderUpdated`.
-  The adapter builds the public `order` from the backend's `orderId`. Only the adapter knows both contracts.
+  The dispatcher carries `OrderInfo`. The adapter wraps it in the domain’s `{ order: OrderInfo }` envelope.
 - Publish once to the local bus. Each `WsProtocolHandler` consults `acceptsEvent()` before sending to its socket.
 
 ```ts
@@ -108,7 +92,7 @@ export class ApiProtocolEvents {
             this.rpcEvent.emit({
                 domain: 'Order',
                 event: 'orderUpdated',
-                data: { order: { id: data.orderId } },
+                data: { order: data },
             });
         }, this);
     }
@@ -186,14 +170,21 @@ test('only an authorized subscriber receives a remote change', async () => {
     const selected = connect('a', true);
     const other = connect('b', true);
     const denied = connect('a', false);
-    await publisher.publish('orderChanged', { orderId: 'a' });
+    const info = {
+        id: 'a',
+        date: '2026-03-10',
+        count: 3,
+        subtotal: 2500,
+        closed: true,
+    };
+    await publisher.publish('orderChanged', info);
     selected.emit('close');
-    await publisher.publish('orderChanged', { orderId: 'a' });
+    await publisher.publish('orderChanged', info);
     assert.equal(selected.messages.length, 1);
     assert.deepEqual(JSON.parse(selected.messages[0]), {
         domain: 'Order',
         event: 'orderUpdated',
-        data: { order: { id: 'a' } },
+        data: { order: info },
     });
     assert.deepEqual(other.messages, []);
     assert.deepEqual(denied.messages, []);

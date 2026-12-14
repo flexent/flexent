@@ -112,38 +112,13 @@ export abstract class PeerScope extends Mesh {
 }
 ```
 
-### `src/test/PeerScope.test.ts`
-
-- Test ownership without opening ports or connecting to databases.
-
-```ts
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
-
-import { App } from '../main/App.js';
-import { AuthContext } from '../main/auth/AuthContext.js';
-import { OrderDomainImpl } from '../main/domains/OrderDomainImpl.js';
-import { OrderService } from '../main/services/orders/OrderService.js';
-import { WsScope } from '../main/ws/WsScope.js';
-
-test('peers share the order service and own their identities and domains', () => {
-    const app = new App();
-    const http = app.createHttpScope();
-    const ws = new WsScope(app.mesh);
-    assert.notEqual(http.resolve(AuthContext), ws.resolve(AuthContext));
-    assert.notEqual(http.resolve(OrderDomainImpl), ws.resolve(OrderDomainImpl));
-    assert.equal(http.resolve(OrderService), ws.resolve(OrderService));
-});
-```
-
 ### `backend/shared/src/main/index.ts`
 
-- When two services share a catalog, move `AppEvents.ts` and its event schemas to `backend/shared/src/main/events/`.
+- When two services share a catalog, share `AppEvents.ts` in `backend/shared/src/main/events/`. Import payload schemas from the protocol.
 - Keep `ApiProtocolEvents.ts` in the API service. Register the producer and consumer in each executable.
 
 ```ts
 export * from './events/AppEvents.js';
-export * from './events/OrderChangedEvent.js';
 ```
 
 ## Redis alternative

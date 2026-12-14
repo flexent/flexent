@@ -11,6 +11,13 @@ const lint = new ESLint({
     ruleFilter: ({ ruleId }) => ruleId.startsWith('flexent/'),
 });
 
+const formatDomain = new ESLint({
+    overrideConfigFile: true,
+    overrideConfig: sharedConfigs,
+    ruleFilter: ({ ruleId }) => ruleId === 'flexent/protocol-package',
+    fix: true,
+});
+
 async function findings(filePath, code) {
     const [result] = await lint.lintText(code, { filePath });
     return result.messages.map(message => message.ruleId + '/' + message.messageId);
@@ -72,7 +79,6 @@ describe('workspace package conventions', () => {
             ['schema/Item.ts', itemSchema('type Item = string;', '{ type: \'string\' }')],
             ['schema/Item.ts', itemSchema('enum Item { ONE = "one" }',
                 '{ type: \'string\', enum: Object.values(Item) }')],
-            ['domains/ItemDomain.ts', domain],
             ['protocol.ts', protocol],
             ['index.ts', 'export * from \'./protocol.js\';'],
         ]) {
@@ -95,7 +101,77 @@ describe('workspace package conventions', () => {
         }
     });
 
-    it('rejects misplaced files, extra declarations, named envelopes and incomplete definitions', async () => {
+    it('composes inline domain envelopes from named models and specs', async () => {
+        const path = 'packages/api-proto/src/main/domains/ItemDomain.ts';
+        const code = `import { DomainDef } from '@flexent/protocomm';
+import { Event } from 'nanoevent';
+import { ItemInfo, ItemInfoSchema } from '../schema/ItemInfo.js';
+import { ItemUpdateSpec, ItemUpdateSpecSchema } from '../schema/ItemUpdateSpec.js';
+export interface ItemDomain {
+    updateItem(req: { id: string; spec: ItemUpdateSpec }): Promise<{}>;
+    itemUpdated: Event<{ item: ItemInfo }>;
+}
+export const ItemDomain: DomainDef<ItemDomain> = {
+    name: 'Item',
+    methods: {
+        updateItem: {
+            type: 'command',
+            params: { id: { type: 'string' }, spec: ItemUpdateSpecSchema.schema },
+            returns: {},
+        },
+    },
+    events: { itemUpdated: { params: { item: ItemInfoSchema.schema } } },
+};`;
+        const [fixed] = await formatDomain.lintText(code, { filePath: path });
+        assert.deepEqual(fixed.messages, []);
+        assert.deepEqual(await findings(path, fixed.output), []);
+        for (const [envelope, name] of [
+            ['{ id: string; spec: ItemUpdateSpec }', 'UpdateItemRequest'],
+            ['{}', 'UpdateItemResponse'],
+            ['{ item: ItemInfo }', 'ItemUpdatedEvent'],
+        ]) {
+            const named = `import { ${name} as Payload, ${name}Schema } from '@shop/proto';\n`;
+            const source = named + code.replace(envelope, 'Payload');
+            await expectViolation(path, source, 'flexent/protocol-package/envelope');
+        }
+    });
+
+    it('breaks nonempty envelopes on both sides of domain methods and events', async () => {
+        const filePath = 'packages/api-proto/src/main/domains/ItemDomain.ts';
+        const code = domain.replace('req: { id: string }', 'req: { id: string; /* scope */ orgId: string }');
+        const errors = await findings(filePath, code);
+        assert.deepEqual(errors, Array(6).fill('flexent/protocol-package/envelopeLines'));
+        const [fixed] = await formatDomain.lintText(code, { filePath });
+        assert.deepEqual(fixed.messages, []);
+        assert.ok(fixed.output.includes('id: string; /* scope */\n        orgId: string'));
+        assert.ok(fixed.output.includes('id: { type: \'string\' }'));
+        assert.deepEqual(await findings(filePath, fixed.output), []);
+        const joined = fixed.output.replace('*/\n        orgId', '*/ orgId');
+        assert.deepEqual(await findings(filePath, joined), ['flexent/protocol-package/envelopeLines']);
+        const empty = domain.replaceAll('{ item: Item }', '{}').replaceAll('{ item: ItemSchema.schema }', '{}')
+            .replace('{ id: string }', '{}').replace('{ id: { type: \'string\' } }', '{}');
+        assert.deepEqual(await findings(filePath, empty), []);
+    });
+
+    it('requires explicit model fields and inline domain field maps', async () => {
+        const path = 'packages/api-proto/src/main/';
+        for (const code of [
+            schema.replace('interface Item', 'interface Item extends ItemInfo'),
+            schema.replace('new Schema<Item>({', 'new Schema<Item>({ ...baseSchema,'),
+            schema.replace('properties: {', 'properties: { ...baseFields,'),
+        ]) {
+            await expectViolation(path + 'schema/Item.ts', code, 'flexent/protocol-package/fields');
+        }
+        for (const code of [
+            domain.replace('params: { id:', 'params: { ...scope, id:'),
+            domain.replace('returns: { item: ItemSchema.schema }', 'returns: itemFields'),
+            domain.replace('updated: { params: {', 'updated: { params: { ...eventFields,'),
+        ]) {
+            await expectViolation(path + 'domains/ItemDomain.ts', code, 'flexent/protocol-package/domain');
+        }
+    });
+
+    it('rejects misplaced files, extra declarations, unpaired types and incomplete definitions', async () => {
         for (const [file, code, id] of [
             ['test/contract.test.ts', '', 'layout'],
             ['bin/run.ts', '', 'layout'],
@@ -104,7 +180,9 @@ describe('workspace package conventions', () => {
             ['main/schema/Item.ts', schema.replaceAll('ItemSchema', 'OtherSchema'), 'schema'],
             ['main/schema/Item.ts', schema.replace('from \'airtight\'', 'from \'other\''), 'schema'],
             ['main/domains/ItemDomain.ts', domain.replace('req: { id: string }', 'req: Request'), 'envelope'],
+            ['main/domains/ItemDomain.ts', domain.replace('Promise<{ item: Item }>', 'Promise<Response>'), 'envelope'],
             ['main/domains/ItemDomain.ts', domain.replace('Event<{ item: Item }>', 'Event<Updated>'), 'envelope'],
+            ['main/domains/ItemDomain.ts', domain.replace('updated: { params:', 'updated: { fields:'), 'domain'],
             ['main/domains/ItemDomain.ts', domain.replace('returns:', 'result:'), 'domain'],
             ['main/protocol.ts', protocol.replace('({ Item: ItemDomain })', '({ Item: OtherDomain })'), 'protocol'],
             ['main/protocol.ts', protocol.replace('Item: ItemDomain }', '[key: string]: ItemDomain }'), 'protocol'],

@@ -3,7 +3,12 @@
 - Load `sharedConfigs` from `@flexent/eslint-config`. Add `vueConfigs` from `@flexent/eslint-config-vue` for Vue workspaces.
 - `flexent/source-layout` requires `src/main/` for implementation, `src/bin/` for launchers and `src/test/` for tests and specs. It rejects a nested `bin/` under `src/main/`.
 - `flexent/barrel` requires re-exports in source `index.ts` files. `simple-import-sort/exports` checks their order.
-- `flexent/protocol-package` checks the source allowlist, model/schema and interface/domain pairs, inline envelopes, literal method/event definitions and protocol assembly.
+- `flexent/protocol-package` checks source layout, schema and domain pairs, method and event definitions and protocol assembly.
+  Write [domain envelopes](protocol.md) inline. The rule puts each envelope field on its own line in
+  the interface and definition, even when there is only one field. Use `eslint --fix` to format them.
+  List fields explicitly in schema properties, params and returns.
+  The rule rejects inherited model fields, property map spreads and named domain envelopes. Reuse entire
+  schemas for individual fields as in the [Protocomm CRUD example](../../flexent-backend/references/crud.md).
   Bind each domain from its local file or a named export of a `proto` or `*-proto` workspace.
 - `flexent/error-module` checks the filename-matched subclass, inherited constructor and name, and error re-exports.
 - `flexent/peer-domain` checks the server source root, implementation modules and direct service registrations. Review dynamic bindings and test peer isolation with two scopes.

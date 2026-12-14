@@ -1,6 +1,6 @@
 ---
 name: flexent-backend
-description: Flexent service conventions for HTTP and WebSocket peers, Protocomm domains, databases, storage, remotes and replicated events.
+description: Flexent service conventions for HTTP and WebSocket peers, Protocomm domains, databases, storage, remotes, replicated events and service tests.
 ---
 
 ## Directory structure
@@ -35,7 +35,6 @@ src/
             FooDomainImpl.ts
         events/
             AppEvents.ts
-            FooUpdatedEvent.ts
             ApiProtocolEvents.ts
         db/
             BlockingRedisPool.ts
@@ -52,11 +51,15 @@ src/
             <category>/
                 BarService.ts
     test/
+        TestRuntime.ts
+        TestWorld.ts
         FooService.test.ts
+        domains/
+            FooDomain.test.ts
 ```
 
 - Keep `src/main/domains/` flat. Every file must be a `FooDomainImpl.ts`. Put the interface in the protocol workspace.
-- Put each remote in its own `src/main/remotes/<foo>/` directory. Keep its wire types inside that directory’s `types/`.
+- Put each remote in its own `src/main/remotes/<foo>/` directory. Keep types private to a third-party API in its `types/`.
 - Place business services directly in `src/main/services/` or group related services one category deep.
 - Move code used by multiple services to `backend/shared/src/main/` under the same role. Export it from that library’s `index.ts`.
 - Follow the [workspace layout](../flexent/references/directory-structure.md) and [order example](../flexent/references/backend.md).
@@ -64,7 +67,9 @@ src/
 ## File examples
 
 - Read the example for the file you are changing. The examples share the [order contract](../flexent/references/protocol.md).
-- [Service launcher, App, PeerScope and peer isolation test](references/app.md)
+- [Protocomm CRUD domain, queries, update specs and events](references/crud.md)
+- [TestRuntime, fixtures, database setup and per-test hooks](references/test.md)
+- [Service launcher, App and PeerScope](references/app.md)
 - [AuthContext, Authorization, HTTP scope, chain, protocol and router](references/http.md)
 - [WebSocket server, scope, handler and selective subscriptions](references/ws.md)
 - [Database services, shared Redis commands and dedicated blocking clients](references/db.md)
@@ -79,7 +84,7 @@ src/
 - Give each app-scoped service one business responsibility. Spell out its public contract. Inject storage, remotes and the application dispatcher.
 - Import `MongoService`, `PostgresService` or `RedisService` from the matching `@flexent/db-*` package. Put app-specific extensions and pools in `db/`. Open clients and pools once per app and close them after their consumers stop.
 - Use `RedisService.client` for commands and publication. Reserve a separate Redis connection for each subscription. Add `BlockingRedisPool` only for blocking waits.
-- Put queries and row mapping in `storage/`. Keep application event schemas and routing in `events/`.
+- Put queries and row mapping in `storage/`.
 - Keep persistence in `storage/FooStorage.ts`. A storage class translates between database rows or files and application models. Decode reads at this boundary.
 - Let `FooRemote` own request construction, response decoding and transport failures for one external system.
 
@@ -90,13 +95,14 @@ src/
 - In `ws/WsServer.ts`, attach to the started HTTP server. Create a fresh `WsScope` on connection, bind the socket and upgrade request, then resolve the handler.
 - If HTTP and WebSocket share peer services, put their common bindings in `PeerScope`. Derive both concrete scopes from it. Each peer still gets its own instances.
 - Put only a named `FooDomainImpl implements FooDomain` class in each `domains/FooDomainImpl.ts`. Import the [contract](../flexent/references/protocol.md). Make internal steps private methods. Keep reusable types and constants with their owners outside this directory.
+- Use inline envelopes around [entities and specs](references/crud.md) for domain calls and events.
 - Bind each domain implementation in `PeerScope`, `HttpScope` or `WsScope`. Inject app-scoped business services from those peers.
 - In `auth/AuthContext.ts`, keep the authenticated principal for one peer. In `auth/Authorization.ts`, check the action and resource. Require authorization before every protected operation.
 
 ## Event delivery
 
-- Define each backend payload and its schema in `events/FooUpdatedEvent.ts`. Keep the schemas and
-  catalog independent of Protocomm, protocol packages and client routing.
+- Import the payload schema from the [owning protocol](../flexent/references/protocol.md), including for
+  events exchanged only between replicas. Keep event registration and routing in the backend.
 - Export the [event catalog](references/events.md) and `AppEvents` in `src/main/events/AppEvents.ts`.
   Extend `EventDispatcher<typeof eventCatalog>` and assign `readonly catalog = eventCatalog`.
 - Register `AppEvents` with `mesh.service(AppEvents)` in [App.ts](references/app.md).
@@ -109,5 +115,7 @@ src/
 
 ## Verify
 
+- Use [per-test setup and teardown](references/test.md). Create a fresh app and peer for each case.
+  Start only the dependencies the test exercises. Use `NODE_ENV=test` and let `App.start()` load the environment.
 - Test two peers sharing an app mesh. Assert distinct domain and auth instances, shared app services and delivery only to authorized subscribers.
 - Apply the [IoC examples](../flexent/references/ioc.md) when registering aliases and scope providers.

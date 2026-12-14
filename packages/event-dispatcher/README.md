@@ -1,25 +1,10 @@
 ## Application events
 
-- Define event names and payloads in the backend. The catalog and its schemas must work without Protocomm or a protocol workspace.
-- Keep one schema per event name. The schema supplies the TypeScript payload type and validates data before sending and after receiving.
-- When several services share events, put the catalog and its schemas in `backend/shared/src/main/events/`.
-
-### `src/main/events/OrderChangedEvent.ts`
-
-- Include only the data subscribers need. This example uses Airtight. Any schema with a typed `decode(value: unknown)` method works.
-
-```ts
-import { Schema } from 'airtight';
-
-export interface OrderChangedEvent {
-    orderId: string;
-}
-
-export const OrderChangedEventSchema = new Schema<OrderChangedEvent>({
-    type: 'object',
-    properties: { orderId: { type: 'string' } },
-});
-```
+- Register event names in the backend catalog. Import payload schemas from the owning protocol.
+  Several events can use the same schema. This catalog carries the compact order summary between replicas.
+- The dispatcher infers the payload type and calls the schema's `decode` before sending and after receiving.
+  It accepts any schema with a typed `decode(value: unknown)` method.
+- Services that share a catalog can keep it in `backend/shared/src/main/events/`.
 
 ### `src/main/events/AppEvents.ts`
 
@@ -28,11 +13,10 @@ export const OrderChangedEventSchema = new Schema<OrderChangedEvent>({
 
 ```ts
 import { EventDispatcher } from '@flexent/event-dispatcher';
-
-import { OrderChangedEventSchema } from './OrderChangedEvent.js';
+import { OrderInfoSchema } from '@shop/proto';
 
 export const eventCatalog = {
-    orderChanged: OrderChangedEventSchema,
+    orderChanged: OrderInfoSchema,
 };
 
 export class AppEvents extends EventDispatcher<typeof eventCatalog> {
@@ -136,7 +120,10 @@ export class AppEventTransport extends EventTransport {
 
 async updateOrder(order: Order) {
     await this.storage.updateOrder(order);
-    await this.events.publish('orderChanged', { orderId: order.id });
+    await this.events.publish('orderChanged', {
+        id: order.id,
+        closed: order.closed,
+    });
 }
 ```
 
@@ -147,7 +134,7 @@ async updateOrder(order: Order) {
 
 start() {
     this.events.subscribe('orderChanged', ({ data }) => {
-        this.cache.delete(data.orderId);
+        this.cache.delete(data.id);
     }, this);
 }
 

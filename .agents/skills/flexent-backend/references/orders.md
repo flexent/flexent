@@ -5,11 +5,11 @@
 
 ### `src/main/domains/OrderDomainImpl.ts`
 
-- Register this class in [PeerScope](app.md). Keep the request and response inline. The domain owns the wire names.
+- Register this class in [PeerScope](app.md). Keep the method-specific fields inline. The domain owns the wire names.
 - Send replicated changes through the [dispatcher](events.md). Emitting the same change on the peer’s local event would deliver it twice.
 
 ```ts
-import { Order, OrderDomain } from '@shop/proto';
+import { OrderDomain, OrderInfo } from '@shop/proto';
 import { dep } from 'mesh-ioc';
 import { Event } from 'nanoevent';
 
@@ -21,7 +21,7 @@ export class OrderDomainImpl implements OrderDomain {
     @dep() private auth!: Authorization;
     @dep() private orders!: OrderService;
 
-    orderUpdated = new Event<{ order: Order }>();
+    orderUpdated = new Event<{ order: OrderInfo }>();
 
     async getOrder(req: { id: string }) {
         this.auth.requireOrderAccess();
@@ -63,11 +63,11 @@ export class OrderService {
     }
 
     async closeOrder(id: string) {
-        const order = await this.storage.closeOpenOrder(id);
-        if (!order) {
+        const info = await this.storage.closeOpenOrder(id);
+        if (!info) {
             throw new ConflictError('No open order with this ID');
         }
-        await this.events.publish('orderChanged', { orderId: order.id });
+        await this.events.publish('orderChanged', info);
     }
 
 }
@@ -76,11 +76,11 @@ export class OrderService {
 ### `src/main/storage/OrderStorage.ts`
 
 - Inject [PostgresService](db.md). Use one conditional update so two callers cannot both close the same order.
-- This example returns the protocol’s public `id` field and keeps `closed_at` private to storage.
+- Read the full order for details. Return only the `OrderInfo` fields for the change notification.
 
 ```ts
 import { PostgresService } from '@flexent/db-postgres';
-import { OrderSchema } from '@shop/proto';
+import { OrderInfoSchema, OrderSchema } from '@shop/proto';
 import { dep } from 'mesh-ioc';
 
 export class OrderStorage {
@@ -88,16 +88,33 @@ export class OrderStorage {
     @dep() private pg!: PostgresService;
 
     async getOrder(id: string) {
-        const result = await this.pg.pool.query('SELECT id FROM orders WHERE id = $1', [id]);
+        const result = await this.pg.pool.query(`
+            SELECT o.id, to_char(o.order_date, 'YYYY-MM-DD') AS date, o.closed_at IS NOT NULL AS closed,
+                   coalesce(sum(i.quantity), 0)::int AS count,
+                   coalesce(sum(i.quantity * i.unit_price), 0)::int AS subtotal,
+                   coalesce(json_agg(json_build_object(
+                       'productId', i.product_id, 'quantity', i.quantity, 'unitPrice', i.unit_price
+                   ) ORDER BY i.product_id) FILTER (WHERE i.order_id IS NOT NULL), '[]') AS items
+            FROM orders o LEFT JOIN order_items i ON i.order_id = o.id
+            WHERE o.id = $1 GROUP BY o.id
+        `, [id]);
         return result.rows.length ? OrderSchema.decode(result.rows[0]) : null;
     }
 
     async closeOpenOrder(id: string) {
-        const result = await this.pg.pool.query(
-            'UPDATE orders SET closed_at = now() WHERE id = $1 AND closed_at IS NULL RETURNING id',
-            [id],
-        );
-        return result.rows.length ? OrderSchema.decode(result.rows[0]) : null;
+        const result = await this.pg.pool.query(`
+            WITH changed AS (
+                UPDATE orders SET closed_at = now()
+                WHERE id = $1 AND closed_at IS NULL
+                RETURNING id, order_date
+            )
+            SELECT o.id, to_char(o.order_date, 'YYYY-MM-DD') AS date, true AS closed,
+                   coalesce(sum(i.quantity), 0)::int AS count,
+                   coalesce(sum(i.quantity * i.unit_price), 0)::int AS subtotal
+            FROM changed o LEFT JOIN order_items i ON i.order_id = o.id
+            GROUP BY o.id, o.order_date
+        `, [id]);
+        return result.rows.length ? OrderInfoSchema.decode(result.rows[0]) : null;
     }
 
 }
@@ -105,19 +122,16 @@ export class OrderStorage {
 
 ### `src/test/OrderService.test.ts`
 
-- Replace dependencies at the mesh boundary. Exercise the public operation and its observable effects.
+- Use the [service setup](test.md) with a storage double. Exercise the public operation and its observable effects.
 
 ```ts
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import { ConflictError } from '@flexent/errors';
-import { EventConsumer, EventProducer, InMemoryEventTransport } from '@flexent/event-dispatcher';
 
-import { App } from '../main/App.js';
-import { AppEvents } from '../main/events/AppEvents.js';
-import { OrderService } from '../main/services/orders/OrderService.js';
 import { OrderStorage } from '../main/storage/OrderStorage.js';
+import { TestRuntime } from './TestRuntime.js';
 
 class ClosedOrders extends OrderStorage {
 
@@ -127,18 +141,22 @@ class ClosedOrders extends OrderStorage {
 
 }
 
-test('closing an already closed order publishes nothing', async () => {
-    const app = new App();
-    app.mesh.service(InMemoryEventTransport);
-    app.mesh.alias(EventProducer, InMemoryEventTransport);
-    app.mesh.alias(EventConsumer, InMemoryEventTransport);
-    app.mesh.service(OrderStorage, ClosedOrders);
-    const events = app.mesh.resolve(AppEvents);
-    const received: string[] = [];
-    events.subscribeAll(event => received.push(event.type));
-    await events.start();
-    await assert.rejects(app.mesh.resolve(OrderService).closeOrder('o1'), ConflictError);
-    await events.stop();
-    assert.deepEqual(received, []);
+describe('OrderService.closeOrder', () => {
+    let runtime: TestRuntime;
+
+    beforeEach(async () => {
+        runtime = new TestRuntime();
+        runtime.app.mesh.service(OrderStorage, ClosedOrders);
+        await runtime.setupServices();
+    });
+
+    afterEach(() => runtime.stopServices());
+
+    it('publishes nothing when the order is already closed', async () => {
+        const received: string[] = [];
+        runtime.events.subscribeAll(event => received.push(event.type), runtime);
+        await assert.rejects(runtime.orders.closeOrder('o1'), ConflictError);
+        assert.deepEqual(received, []);
+    });
 });
 ```
