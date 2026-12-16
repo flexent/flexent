@@ -1,7 +1,7 @@
 ## ViteSSG with file-based Vue Router
 
-- Create the application inside the ViteSSG callback. Keep each page focused on one route and render its parts from `components/`.
-- Use this entry instead of the [SPA entry](spa.md). Both variants can use the same `RootLayout.vue` with a single `RouterView`.
+- Create the application inside the ViteSSG callback. Keep each page focused on one route and render its screen-local components from `partials/`.
+- Use this entry instead of the [SPA entry](spa.md). The mount shell is `components/layouts/RootLayout.vue` with a single `RouterView`.
 
 ### `index.html`
 
@@ -40,6 +40,7 @@ export default defineConfig({
     plugins: [
         vueRouter({
             routesFolder: 'src/main/pages',
+            exclude: ['**/partials/**'],
             dts: false,
         }),
         vue(),
@@ -99,7 +100,7 @@ export class App extends BaseApp {
 </template>
 
 <script>
-import WelcomePanel from '../components/home/partials/WelcomePanel.vue';
+import WelcomePanel from './partials/WelcomePanel.vue';
 
 export default {
     components: { WelcomePanel },
@@ -107,7 +108,7 @@ export default {
 </script>
 ```
 
-### `src/main/components/home/partials/WelcomePanel.vue`
+### `src/main/pages/partials/WelcomePanel.vue`
 
 ```vue
 <template>
@@ -134,8 +135,8 @@ export default {
 
 ### `src/main/pages/orders/[id].vue`
 
-- For a parameterized route, pass the route input into a partial. Generate only public IDs at build time.
-- Keep the partial under `components/orders/partials/` so the router discovers only the page.
+- For a parameterized route, pass the route input into a screen component. Generate only public IDs at build time.
+- Keep that component in `pages/orders/partials/` beside `index.vue` and `[id].vue`. The excluded directory is the only non-route Vue in that folder.
 
 ```vue
 <template>
@@ -143,7 +144,7 @@ export default {
 </template>
 
 <script>
-import OrderSummary from '../../components/orders/partials/OrderSummary.vue';
+import OrderSummary from './partials/OrderSummary.vue';
 
 export default {
     components: { OrderSummary },
@@ -151,7 +152,7 @@ export default {
 </script>
 ```
 
-### `src/main/components/orders/partials/OrderSummary.vue`
+### `src/main/pages/orders/partials/OrderSummary.vue`
 
 ```vue
 <template>

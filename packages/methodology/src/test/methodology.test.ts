@@ -154,9 +154,10 @@ describe('Methodology', () => {
         assert.doesNotMatch(events, /constructor\(|new AppEvents\(/);
         const frontend = listTreePaths(references + 'frontend.md');
         assert.ok(frontend.has('frontend/admin/src/main/App.ts'));
-        assert.ok(frontend.has('frontend/admin/src/main/components/orders/OrderView.vue'));
+        assert.ok(frontend.has('frontend/admin/src/main/views/orders/OrdersView.vue'));
         assert.ok(frontend.has('frontend/dashboard/src/main/pages/orders/[id].vue'));
-        assert.ok(frontend.has('frontend/dashboard/src/main/components/orders/partials/OrderSummary.vue'));
+        assert.ok(frontend.has('frontend/dashboard/src/main/pages/orders/index.vue'));
+        assert.ok(frontend.has('frontend/dashboard/src/main/pages/orders/partials/OrderSummary.vue'));
     });
 
     it('ships linked, file-specific examples with both application skills', () => {
@@ -191,11 +192,14 @@ describe('Methodology', () => {
             'src/main/managers/UserManager.ts',
             'src/main/controllers/UserController.ts',
             'src/main/sessions/UserEditSession.ts',
-            'src/main/components/layouts/RootLayout.vue',
+            'src/main/views/RootLayout.vue',
+            'src/main/views/admin/AdminLayout.vue',
             'src/main/components/shared/UserPicker.vue',
-            'src/main/components/users/UsersView.vue',
-            'src/main/components/users/partials/UserEditor.vue',
+            'src/main/views/admin/users/UsersView.vue',
+            'src/main/views/admin/users/UserEditor.vue',
             'src/main/pages/orders/[id].vue',
+            'src/main/pages/orders/partials/OrderSummary.vue',
+            'src/main/pages/partials/WelcomePanel.vue',
             'src/main/helpers/formatting.ts',
             'src/main/stylesheets/index.css',
             'src/main/stylesheets/palette.json',
@@ -251,19 +255,25 @@ describe('Methodology', () => {
         write('backend/api/src/bin/run.ts', '');
         write('backend/api/src/main/PeerScope.ts', '');
         write('backend/shared/src/main/index.ts', '');
+        write('packages/frontend/vite.config.ts', 'vueRouter({ exclude: [\'**/partials/**\'] })');
         write('packages/frontend/src/main/pages/orders/[id].vue', '');
-        write('packages/frontend/src/main/components/orders/partials/OrderSummary.vue', '');
+        write('packages/frontend/src/main/pages/orders/[id]/partials/OrderSummary.vue', '');
         const valid = checkStructure();
         assert.equal(valid.status, 0, valid.stderr + valid.stdout);
 
         write('backend/api/src/main/install.mjs', '');
-        write('packages/frontend/src/main/pages/orders/partials/OrderSummary.vue', '');
+        write('packages/frontend/vite.config.ts', 'vueRouter({ routesFolder: \'src/main/pages\' })');
+        write('packages/frontend/src/main/components/orders/partials/OrderSummary.vue', '');
+        write('packages/frontend/src/main/views/orders/partials/OrderEditor.vue', '');
         write('packages/frontend/src/main/pages/orders/data.json', '{}');
         const invalid = checkStructure();
         assert.equal(invalid.status, 1, invalid.stderr);
         const output = invalid.stdout.replaceAll('\\', '/');
         assert.ok(output.includes('backend/api/src/main/install.mjs:'));
-        assert.ok(output.includes('packages/frontend/src/main/pages/orders/partials:'));
+        assert.ok(output.includes('packages/frontend/src/main/pages:'));
+        assert.ok(output.includes('packages/frontend/src/main/components/orders/partials:'));
+        assert.ok(output.includes('packages/frontend/src/main/views/orders/partials:'));
+        assert.ok(output.includes('packages/frontend/src/main/views:'));
         assert.ok(output.includes('packages/frontend/src/main/pages/orders/data.json:'));
     });
 

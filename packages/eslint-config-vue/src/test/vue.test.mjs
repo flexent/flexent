@@ -34,14 +34,14 @@ export default {
     inject: ['title'],
 };
 </script>`;
-        assert.deepEqual(await violations('src/main/components/orders/OrdersView.vue', source), []);
+        assert.deepEqual(await violations('src/main/views/orders/OrdersView.vue', source), []);
         await expectViolation(
             'src/main/components/shared/HeadingText.vue', source, 'vue/no-restricted-component-options',
         );
     });
 
     it('keeps one attribute on the opening tag and breaks two or more', async () => {
-        const filePath = 'src/main/components/orders/OrdersView.vue';
+        const filePath = 'src/main/views/orders/OrdersView.vue';
         const single = `<template>
     <Btn class="Foo">
         {{ title }}
@@ -76,10 +76,13 @@ export default {};
         await expectViolation(filePath, multiple, 'vue/max-attributes-per-line');
     });
 
-    it('rejects inline text, TypeScript, setup scripts and non-page partials', async () => {
+    it('rejects inline text, TypeScript, setup scripts and partials outside pages', async () => {
         const source = '<template><p>Hello</p></template>';
         await expectViolation('src/main/pages/orders.vue', source, 'vue/singleline-html-element-content-newline');
-        await expectViolation('src/main/pages/orders/partials/OrderRow.vue', source, 'no-restricted-syntax');
+        const pagePartial = await violations('src/main/pages/orders/partials/OrderRow.vue', source);
+        assert.equal(pagePartial.includes('no-restricted-syntax'), false);
+        await expectViolation('src/main/views/orders/partials/OrderRow.vue', source, 'no-restricted-syntax');
+        await expectViolation('src/main/components/orders/partials/OrderRow.vue', source, 'no-restricted-syntax');
         await expectViolation(
             'src/main/pages/orders.vue', '<script lang="ts">export default {};</script>',
             'vue/block-lang',

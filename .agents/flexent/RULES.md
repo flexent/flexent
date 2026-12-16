@@ -59,9 +59,15 @@ Every workspace has the same source layout. Unused directories are omitted.
 - Vue apps use `@flexent/stack-frontend` and follow the [Vue trees](../skills/flexent-frontend/SKILL.md).
   Components use plain JavaScript with the Options API.
 - App-wide state belongs in `managers/`, per-instance state in `controllers/` and draft sessions in `sessions/`.
-- RouterManager targets `components/<route>/FooView.vue`. ViteSSG reserves `pages/` for route pages.
-  Both use `components/<route>/partials/` for screen-specific components.
-- Shared controls belong in `components/shared/`, layouts in `components/layouts/` and CSS in `stylesheets/`.
+- RouterManager apps keep endpoints as `FooView.vue` and parent shells as `FooLayout.vue` under `views/`.
+  Screen-local components sit in the same directory as those views.
+- ViteSSG apps keep route files in `pages/`. Screen-local components live in that directory’s `partials/`,
+  and the router excludes `**/partials/**`.
+- Keep related views or pages in one directory while it stays easy to scan, as in `views/foo/FooView.vue`,
+  `FooSettingsView.vue` and `FooSummaryView.vue`. Add a second or third level when the file count or the
+  subject split calls for it.
+- `partials/` exists only under `pages/` in a file-based app. Shared controls belong in `components/shared/`
+  and CSS in `stylesheets/`.
 
 ## Modules and names
 

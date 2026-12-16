@@ -1,9 +1,9 @@
-## A view, its partials and a reusable control
+## A view, its screen components and a reusable control
 
 - Inject the user manager in the route and dialog. The [directory controller](state.md) keeps each draft alive when a dialog closes.
-- Keep the route component responsible for composition. Give each functional region its own file.
+- Keep the route component responsible for composition. Give each functional region its own file in the route directory.
 
-### `src/main/components/users/UsersView.vue`
+### `src/main/views/admin/users/UsersView.vue`
 
 ```vue
 <template>
@@ -19,8 +19,8 @@
 </template>
 
 <script>
-import UserPicker from '../shared/UserPicker.vue';
-import UserEditor from './partials/UserEditor.vue';
+import UserEditor from './UserEditor.vue';
+import UserPicker from '../../../components/shared/UserPicker.vue';
 
 export default {
     components: {
@@ -37,7 +37,7 @@ export default {
 </script>
 ```
 
-### `src/main/components/users/partials/UserEditor.vue`
+### `src/main/views/admin/users/UserEditor.vue`
 
 - Bind directly to the draft. Closing preserves it. Discarding clears it. Save delegates to the manager.
 
@@ -119,7 +119,7 @@ export function formatLastLogin(timestamp: number | null, locale: string, neverL
 
 ### `frontend/shared/src/main/index.ts`
 
-- When two apps use the picker, move it to `frontend/shared/src/main/components/shared/UserPicker.vue`. Import it from the shared package in each app. Keep the editor with its route.
+- When two apps use the picker, move it to `frontend/shared/src/main/components/shared/UserPicker.vue`. Import it from the shared package in each app. Keep the editor beside `UsersView.vue`.
 
 ```ts
 export { default as UserPicker } from './components/shared/UserPicker.vue';

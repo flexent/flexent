@@ -43,7 +43,7 @@ import './stylesheets/index.css';
 import { createApp } from 'vue';
 
 import { App } from './App.js';
-import RootLayout from './components/layouts/RootLayout.vue';
+import RootLayout from './views/RootLayout.vue';
 
 const app = new App(createApp(RootLayout));
 await app.start();
@@ -87,8 +87,8 @@ import { dependency } from 'mesh-ioc';
 import { App as VueApp, markRaw } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
 
-import AdminLayout from '../components/layouts/AdminLayout.vue';
-import MainLayout from '../components/layouts/MainLayout.vue';
+import MainLayout from '../views/MainLayout.vue';
+import AdminLayout from '../views/admin/AdminLayout.vue';
 
 export class RouterManager {
 
@@ -105,7 +105,7 @@ export class RouterManager {
                 component: AdminLayout,
                 children: [{
                     path: 'users',
-                    component: () => import('../components/users/UsersView.vue'),
+                    component: () => import('../views/admin/users/UsersView.vue'),
                 }],
             }],
         }],
@@ -119,7 +119,7 @@ export class RouterManager {
 }
 ```
 
-### `src/main/components/layouts/RootLayout.vue`
+### `src/main/views/RootLayout.vue`
 
 - Keep the root alive across navigation. Render app-wide notification or dialog hosts alongside the outlet.
 
@@ -129,7 +129,7 @@ export class RouterManager {
 </template>
 ```
 
-### `src/main/components/layouts/MainLayout.vue`
+### `src/main/views/MainLayout.vue`
 
 ```vue
 <template>
@@ -139,9 +139,9 @@ export class RouterManager {
 </template>
 ```
 
-### `src/main/components/layouts/AdminLayout.vue`
+### `src/main/views/admin/AdminLayout.vue`
 
-- Give the route group its own navigation and heading. An organization-scoped group would put these in `OrgLayout.vue`.
+- Give the route group its own navigation and heading. An organization-scoped group would put `OrgLayout.vue` in `views/`.
 
 ```vue
 <template>

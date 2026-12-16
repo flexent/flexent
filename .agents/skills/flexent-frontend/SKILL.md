@@ -1,6 +1,6 @@
 ---
 name: flexent-frontend
-description: Flexent Vue conventions for ViteSSG, RouterManager, route views, partials, managers, controllers and sessions.
+description: Flexent Vue conventions for ViteSSG pages, RouterManager views, managers, controllers and sessions.
 ---
 
 ## Directory structure
@@ -23,10 +23,6 @@ src/
         components/
             shared/
                 FooPicker.vue
-            layouts/
-                RootLayout.vue
-                MainLayout.vue
-                OrgLayout.vue
         stylesheets/
             index.css
             palette.json
@@ -44,23 +40,31 @@ src/
 - Put concrete draft session classes in `src/main/sessions/`. Keep each session instance on its owning manager or controller.
 - Reserve `src/main/helpers/` for standalone operations with no manager, controller or component owner.
 
-### SPA with RouterManager
+An app uses one route tree. A RouterManager app uses `views/` and has no `pages/`. A file-based ViteSSG app uses `pages/` and has no `views/`.
+
+### RouterManager
 
 ```text
 src/
     main/
         managers/
             RouterManager.ts
-        components/
-            <route>/
-                FooView.vue
-                partials/
-                    FooBar.vue
+        views/
+            RootLayout.vue
+            MainLayout.vue
+            orders/
+                OrdersLayout.vue
+                OrdersView.vue
+                OrderSettingsView.vue
+                OrderSummaryView.vue
+                OrderEditor.vue
 ```
 
-- Register `src/main/components/<route>/FooView.vue` as the route endpoint in `src/main/managers/RouterManager.ts`.
-- Put each extracted region in `src/main/components/<route>/partials/FooBar.vue`. Keep the view and its partials together.
-- Use `src/main/components/layouts/` for route shells. Keep all explicit route views under `src/main/components/`.
+- Register each `FooView.vue` in `src/main/managers/RouterManager.ts`. The directory groups related screens. The manager owns the URL.
+- Name a parent shell `FooLayout.vue` and keep it with the views that render inside it. `RootLayout.vue` and `MainLayout.vue` sit in `views/` because they wrap `/`.
+- Put screen-local components in that same directory. Move a component to `components/shared/` when a view outside the directory imports it.
+- One grouping directory is enough for most apps. Add a second or third level, such as `views/orders/billing/BillingView.vue`, when the file count or the subject split makes the directory hard to scan.
+- Do not create a `partials/` directory.
 
 ### ViteSSG with file-based Vue Router
 
@@ -69,26 +73,30 @@ src/
     main/
         pages/
             index.vue
+            partials/
+                WelcomePanel.vue
             orders/
                 index.vue
                 [id].vue
-        components/
-            home/
                 partials/
-                    WelcomePanel.vue
-            orders/
-                partials/
+                    OrderList.vue
                     OrderSummary.vue
+        components/
+            layouts/
+                RootLayout.vue
+                MainLayout.vue
 ```
 
-- Configure file-based Vue Router to scan `src/main/pages/`. Every file in that directory must define a route.
-- For `src/main/pages/orders/[id].vue`, put the order summary in `src/main/components/orders/partials/OrderSummary.vue`.
-- Keep partials, layouts, shared controls, helpers and state outside `src/main/pages/`. Use the same component paths as the SPA.
+- Scan `src/main/pages/` with `vue-router/vite` and exclude `**/partials/**`. The exclusion is required when `partials/` is present.
+- Several route files may share a directory: `index.vue` for the directory, `[id].vue` for a parameter, `settings.vue` for a sibling page. Every other Vue file in that directory lives in its `partials/`.
+- Keep one grouping directory while it stays easy to scan. Nest a second or third level when the URL or the file count needs the split.
+- Keep shells that are not routes in `components/layouts/` as single files. Do not add `partials/` under `components/` or `views/`.
+- `partials/` exists only under `pages/`, and only in a file-based app.
 
 ### Shared frontend workspaces
 
 - Put client modules used by multiple apps in `frontend/shared/src/main/` under the same roles. Export them through `src/main/index.ts`.
-- Keep each app’s `App.ts`, navigation, views and pages in its own workspace.
+- Keep each app’s `App.ts`, navigation, views and pages in its own workspace. The shared workspace has no `pages/`, `views/` or `partials/`.
 - When apps share styles, move the five files from `src/main/stylesheets/` to `frontend/stylesheets/src/main/`. Import the shared entry in each app.
 - See the [workspace layout](../flexent/references/directory-structure.md) and [order screen example](../flexent/references/frontend.md).
 
@@ -98,7 +106,7 @@ src/
 - [SPA entry, App, RouterManager and nested layouts](references/spa.md)
 - [ViteSSG entry, App, file-based pages and partials](references/ssg.md)
 - [API and user managers, LoadSession, controllers, EditSession and tests](references/state.md)
-- [Route view, editor partial, shared control, helper and barrel](references/components.md)
+- [Route view, screen component, shared control, helper and barrel](references/components.md)
 - [Nightshade stylesheet entry, palette input and output, variables and typography](references/stylesheets.md)
 
 ## Composition and routing
@@ -112,8 +120,8 @@ src/
 ## Components and CSS
 
 - Put reusable props-and-events components in `src/main/components/shared/`. Keep app managers out of shared controls.
-- Put `MainLayout.vue`, `RootLayout.vue` and context layouts such as `OrgLayout.vue` under `src/main/components/layouts/`.
-- Keep each view focused on one route. Inject the screen’s manager or provided controller in its partials. Use props for values chosen by the parent.
+- In a file-based app, put non-route shells such as `MainLayout.vue` and `RootLayout.vue` in `src/main/components/layouts/`. In a RouterManager app, those shells are `FooLayout.vue` files under `views/`.
+- Keep each view focused on one route. Inject the screen’s manager or provided controller in its screen-local components. Use props for values chosen by the parent.
 - Use plain JavaScript with Vue’s Options API in every SFC. Keep TypeScript logic in managers and controllers. Keep computed properties free of side effects.
 - Give every functional region its own component. Break long opening tags across indented lines. Put text and interpolations on their own indented lines.
 - Use semantic elements and role-named PascalCase layout classes. Wrap text that belongs inside a heading or sentence in a `span`.
@@ -162,4 +170,4 @@ private details = new LoadSession<UserAccount, string>({
 - Implement `saveDraft(key, submitted)` with the supplied snapshot. Override `validateDraft` when the form has validation rules. `apply()` returns false for an invalid draft and rejects on save failure so the form can offer a retry.
 - The default successful save clears the submitted draft if it is still current and unmodified. Override `clearAfterApply` to keep editing. Edits made during the save remain dirty against the saved snapshot.
 - When drafts must survive a page reload, let the app persist the key and editable fields and decode them at the storage boundary. Open the target with its committed value, then assign the restored draft. Dispose any persistence watcher with its owner.
-- Follow the [account edit session and reopening test](references/state.md) and its [editor partial](references/components.md).
+- Follow the [account edit session and reopening test](references/state.md) and its [editor component](references/components.md).

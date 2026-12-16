@@ -70,11 +70,12 @@ export const vueConfigs = [
         },
     },
     {
-        files: ['**/pages/**/partials/**/*.vue'],
+        files: ['**/partials/**/*.vue'],
+        ignores: ['**/pages/**/partials/**/*.vue'],
         rules: {
             'no-restricted-syntax': ['error', {
                 selector: 'Program',
-                message: 'Move partials to src/main/components/<route>/partials/. Keep src/main/pages/ for routes.',
+                message: 'Keep partials/ only under src/main/pages/, and exclude **/partials/** from the route scan.',
             }],
         },
     },

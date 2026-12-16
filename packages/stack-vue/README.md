@@ -37,7 +37,7 @@ export class UserManager {
 ```
 
 ```js
-// src/main/components/users/UsersView.vue
+// src/main/views/users/UsersView.vue
 export default {
     inject: ['userManager'],
 };

@@ -17,15 +17,13 @@ frontend/
                     OrderController.ts
                 sessions/
                     OrderEditSession.ts
-                components/
-                    layouts/
-                        RootLayout.vue
-                        MainLayout.vue
-                        OrgLayout.vue
+                views/  # RouterManager routing
+                    RootLayout.vue
+                    MainLayout.vue
+                    OrgLayout.vue
                     orders/
-                        OrderView.vue
-                        partials/
-                            OrderEditor.vue
+                        OrdersView.vue
+                        OrderEditor.vue
             test/
                 OrderManager.test.ts
     dashboard/
@@ -33,13 +31,15 @@ frontend/
             main/
                 main.ts
                 App.ts
-                pages/
+                pages/  # file-based routing
                     orders/
+                        index.vue
                         [id].vue
-                components/
-                    orders/
                         partials/
                             OrderSummary.vue
+                components/
+                    layouts/
+                        MainLayout.vue
     shared/
         src/
             main/
@@ -59,9 +59,11 @@ frontend/
                 type.css
 ```
 
-- The admin app routes to `OrderView.vue`. `OrderManager` supplies a controller per order.
-  Each controller owns its edit session.
-- The dashboard order page renders `OrderSummary.vue` and fetches customer data after hydration.
+- The admin app registers `views/orders/OrdersView.vue`. `OrderEditor.vue` sits in that directory.
+  `OrderManager` supplies a controller per order. Each controller owns its edit session.
+- The dashboard keeps `pages/orders/index.vue` and `pages/orders/[id].vue` together. Their summary lives in
+  `pages/orders/partials/`, and the route scan excludes `**/partials/**`.
+  The product page fetches customer data after hydration.
 - Both apps pass props to the shared status display. The admin app owns editing and saving.
-- A standalone SPA in `packages/frontend/` keeps its own controls in `src/main/components/shared/`
-  and styles in `src/main/stylesheets/`.
+- A standalone RouterManager app in `packages/frontend/` keeps screens in `src/main/views/`
+  and shared controls in `src/main/components/shared/`. Styles live in `src/main/stylesheets/`.

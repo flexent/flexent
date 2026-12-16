@@ -49,7 +49,7 @@ function checkPackage(dir, entries) {
         checkServerRoot(main);
     }
     if (name === 'frontend' || group === 'frontend') {
-        checkPages(join(main, 'pages'));
+        checkFrontend(dir, main);
     }
 }
 
@@ -64,21 +64,67 @@ function checkServerRoot(main) {
     }
 }
 
-function checkPages(pages) {
+function checkFrontend(dir, main) {
+    if (!statSync(main, { throwIfNoEntry: false })?.isDirectory()) {
+        return;
+    }
+    const pages = join(main, 'pages');
+    const views = join(main, 'views');
+    const hasPages = statSync(pages, { throwIfNoEntry: false })?.isDirectory();
+    const hasViews = statSync(views, { throwIfNoEntry: false })?.isDirectory();
+    if (hasPages && hasViews) {
+        report(views, 'use views/ for RouterManager routes or pages/ for file-based routes');
+    }
+    checkPages(dir, pages);
+    checkPartials(main);
+}
+
+function checkPages(dir, pages) {
     if (!statSync(pages, { throwIfNoEntry: false })?.isDirectory()) {
         return;
     }
+    let hasPartials = false;
     for (const entry of readdirSync(pages, { recursive: true, withFileTypes: true })) {
         if (entry.name.startsWith('.')) {
             continue;
         }
         const path = join(entry.parentPath, entry.name);
         if (entry.isDirectory() && entry.name === 'partials') {
-            report(path, 'move route partials to src/main/components/<route>/partials/');
-        } else if (entry.isFile() && !entry.name.endsWith('.vue')) {
-            report(path, 'keep only Vue route pages under src/main/pages/');
+            hasPartials = true;
+        } else if (entry.isFile() && !insidePartials(pages, path) && !entry.name.endsWith('.vue')) {
+            report(path, 'keep only Vue route pages under src/main/pages/; put screen-local files in partials/');
         }
     }
+    if (hasPartials && !routeScanExcludesPartials(dir)) {
+        report(pages, 'exclude **/partials/** from the file-based route scan');
+    }
+}
+
+function checkPartials(main) {
+    for (const entry of readdirSync(main, { recursive: true, withFileTypes: true })) {
+        if (!entry.isDirectory() || entry.name !== 'partials' || entry.name.startsWith('.')) {
+            continue;
+        }
+        const path = join(entry.parentPath, entry.name);
+        const relativePath = relative(main, path).replaceAll('\\', '/');
+        if (!relativePath.startsWith('pages/') && relativePath !== 'pages') {
+            report(path, 'keep partials/ only under src/main/pages/');
+        }
+    }
+}
+
+function insidePartials(pages, path) {
+    return relative(pages, path).replaceAll('\\', '/').split('/').includes('partials');
+}
+
+function routeScanExcludesPartials(dir) {
+    for (const name of ['vite.config.ts', 'vite.config.mjs', 'vite.config.js']) {
+        const file = join(dir, name);
+        if (existsSync(file) && readFileSync(file, 'utf8').includes('**/partials/**')) {
+            return true;
+        }
+    }
+    return false;
 }
 
 function checkSourceRoots(dir, entries) {

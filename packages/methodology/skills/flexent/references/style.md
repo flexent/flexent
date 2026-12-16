@@ -18,7 +18,7 @@
 - `flexent/static-members` reserves static members for named constructors. `flexent/max-params` limits undecorated parameters to four.
 - `flexent/catch-error` checks the catch binding. The shared storage restrictions confine browser storage access to a storage module.
 - `restrictImports()` checks eager import paths for optional dependencies. Use dynamic imports at the feature boundary.
-- Vue rules enforce Options API, plain script blocks, pure computed getters, template line length and line breaks around content. An opening tag with two or more attributes puts each attribute on its own line. Shared controls receive props and events. Keep partials outside the pages tree.
+- Vue rules enforce Options API, plain script blocks, pure computed getters, template line length and line breaks around content. An opening tag with two or more attributes puts each attribute on its own line. Shared controls receive props and events. `partials/` is allowed only under `pages/`, and the file-based router excludes it.
 - Run `npx flexent-methodology structure .` to check package roots, server entry files, page directories and protocol files, including assets outside ESLint’s reach.
 
 ## Source and tests
