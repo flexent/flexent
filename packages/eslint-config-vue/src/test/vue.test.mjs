@@ -40,6 +40,42 @@ export default {
         );
     });
 
+    it('keeps one attribute on the opening tag and breaks two or more', async () => {
+        const filePath = 'src/main/components/orders/OrdersView.vue';
+        const single = `<template>
+    <Btn class="Foo">
+        {{ title }}
+    </Btn>
+</template>
+
+<script>
+export default {};
+</script>`;
+        const multiple = `<template>
+    <Btn class="Foo" size="s">
+        {{ title }}
+    </Btn>
+</template>
+
+<script>
+export default {};
+</script>`;
+        const multiline = `<template>
+    <Btn
+        class="Foo"
+        size="s">
+        {{ title }}
+    </Btn>
+</template>
+
+<script>
+export default {};
+</script>`;
+        assert.deepEqual(await violations(filePath, single), []);
+        assert.deepEqual(await violations(filePath, multiline), []);
+        await expectViolation(filePath, multiple, 'vue/max-attributes-per-line');
+    });
+
     it('rejects inline text, TypeScript, setup scripts and non-page partials', async () => {
         const source = '<template><p>Hello</p></template>';
         await expectViolation('src/main/pages/orders.vue', source, 'vue/singleline-html-element-content-newline');
