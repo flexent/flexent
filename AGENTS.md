@@ -57,7 +57,7 @@ Every workspace has the same source layout. Unused directories are omitted.
 
 ### Vue packages
 
-- Vue apps use `@flexent/stack-frontend` and follow the [Vue trees](.agents/skills/flexent-frontend/SKILL.md).
+- Vue apps use `@flexent/stack-vue` and follow the [Vue trees](.agents/skills/flexent-frontend/SKILL.md).
   Components use plain JavaScript with the Options API.
 - App-wide state belongs in `managers/`, per-instance state in `controllers/` and draft sessions in `sessions/`.
 - RouterManager apps keep endpoints as `FooView.vue` and parent shells as `FooLayout.vue` under `views/`.
@@ -160,8 +160,7 @@ Flexent is a frameworkless OOP and IoC toolkit for backend, frontend and CLI app
 - `@flexent/repo-tools` (`packages/repo-tools`): Workspace release scripts: version bumps and publish lists.
 - `@flexent/stack-backend` (`packages/stack-backend`): Default backend stack setup.
 - `@flexent/stack-cli` (`packages/stack-cli`): Commander entry point and CLI mesh.
-- `@flexent/stack-frontend` (`packages/stack-frontend`): Vue composition, keyed loading and editable drafts.
-- `@flexent/stack-vue` (`packages/stack-vue`): Default Vue stack setup.
+- `@flexent/stack-vue` (`packages/stack-vue`): Vue composition, keyed loading and editable drafts.
 - `@flexent/ws-proxy` (`packages/ws-proxy`): Transparent WebSocket upgrade relay for Node.js HTTP servers.
 
 ### Package-specific rules

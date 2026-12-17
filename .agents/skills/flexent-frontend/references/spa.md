@@ -54,7 +54,7 @@ await app.start();
 - Register [the managers](state.md) once. The stack provides decorated services to Vue, invokes initialization hooks and mounts the root.
 
 ```ts
-import { BaseApp } from '@flexent/stack-frontend';
+import { BaseApp } from '@flexent/stack-vue';
 import { standardComponents } from 'nightshade';
 import { App as VueApp } from 'vue';
 

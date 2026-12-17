@@ -61,7 +61,7 @@ Every workspace has the same source layout. Unused directories are omitted.
 
 ### Vue packages
 
-- Vue apps use `@flexent/stack-frontend` and follow the [Vue trees](../../.agents/skills/flexent-frontend/SKILL.md).
+- Vue apps use `@flexent/stack-vue` and follow the [Vue trees](../../.agents/skills/flexent-frontend/SKILL.md).
   Components use plain JavaScript with the Options API.
 - App-wide state belongs in `managers/`, per-instance state in `controllers/` and draft sessions in `sessions/`.
 - RouterManager apps keep endpoints as `FooView.vue` and parent shells as `FooLayout.vue` under `views/`.

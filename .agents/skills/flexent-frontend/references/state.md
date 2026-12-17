@@ -30,7 +30,7 @@ export class ApiManager {
 ```ts
 import { UserAccount } from '@app/proto';
 import { init } from '@flexent/init-decorator';
-import { handleError, LoadSession, provide } from '@flexent/stack-frontend';
+import { handleError, LoadSession, provide } from '@flexent/stack-vue';
 import { dependency, Mesh } from 'mesh-ioc';
 
 import { UserDirectoryController } from '../controllers/UserDirectoryController.js';
@@ -159,7 +159,7 @@ export class UserController {
 - Save the submitted snapshot. The user may continue typing during the request.
 
 ```ts
-import { EditSession } from '@flexent/stack-frontend';
+import { EditSession } from '@flexent/stack-vue';
 import { dependency } from 'mesh-ioc';
 
 import { ApiManager } from '../managers/ApiManager.js';

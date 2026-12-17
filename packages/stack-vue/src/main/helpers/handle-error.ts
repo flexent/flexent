@@ -1,5 +1,6 @@
-import { NotificationManager } from '@flexent/stack-vue';
 import { Mesh, MESH_REF } from 'mesh-ioc';
+
+import { NotificationManager } from '../NotificationManager.js';
 
 export interface HandleErrorOptions<Message = string> {
     message: Message;

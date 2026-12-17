@@ -124,7 +124,7 @@ export class App extends BaseApp {
 }
 ```
 
-`BaseApp` from `@flexent/stack-frontend` makes every service reactive and provides each `@provide`d class to Vue. It includes a window-scoped input subscription and an app-scoped notification queue. See the [built-in managers](packages/stack-vue/README.md#built-in-managers).
+`BaseApp` from `@flexent/stack-vue` makes every service reactive and provides each `@provide`d class to Vue. It includes a window-scoped input subscription and an app-scoped notification queue. See the [built-in managers](packages/stack-vue/README.md#built-in-managers).
 
 ```ts
 // src/main/managers/UserManager.ts

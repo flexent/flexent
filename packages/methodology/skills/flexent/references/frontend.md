@@ -1,6 +1,6 @@
 ## Vue directory structure
 
-This example shows an admin SPA and a prerendered dashboard. Each app owns its order screen.
+The admin SPA uses `RouterManager`. The prerendered dashboard uses file-based routing. Each app owns its order screen.
 The [frontend skill](../../flexent-frontend/SKILL.md) describes Vue roles and routing conventions.
 
 ```text
@@ -17,7 +17,7 @@ frontend/
                     OrderController.ts
                 sessions/
                     OrderEditSession.ts
-                views/  # RouterManager routing
+                views/
                     RootLayout.vue
                     MainLayout.vue
                     OrgLayout.vue
@@ -31,7 +31,7 @@ frontend/
             main/
                 main.ts
                 App.ts
-                pages/  # file-based routing
+                pages/
                     orders/
                         index.vue
                         [id].vue

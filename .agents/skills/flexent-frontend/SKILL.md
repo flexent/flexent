@@ -111,7 +111,7 @@ src/
 
 ## Composition and routing
 
-- In a Vue application, bind managers and configure Vue in `src/main/App.ts`. Extend `BaseApp` from `@flexent/stack-frontend`. Keep the boot module small.
+- In a Vue application, bind managers and configure Vue in `src/main/App.ts`. Extend `BaseApp` from `@flexent/stack-vue`. Keep the boot module small.
 - For a SPA, bind a `RouterManager` that installs Vue Router and owns explicit routes pointing to view components. Mount the app once through the stack.
 - For ViteSSG, pass file-based routes into `ViteSSG`. Construct one App per setup callback with the supplied Vue app and router. Override `mount()` to leave rendering and hydration to ViteSSG.
 - `BaseApp` binds `InputStateManager` and `NotificationManager` once per app. Pass the app mesh into libraries that share input. Bind a custom notification implementation before `start()` when the app has its own presenter.
@@ -148,7 +148,7 @@ src/
 
 ## Load sessions
 
-- Give each independently rendered asynchronous value a `LoadSession` from `@flexent/stack-frontend`. Supply a fetch operation and a stable key that includes every input affecting the result.
+- Give each independently rendered asynchronous value a `LoadSession` from `@flexent/stack-vue`. Supply a fetch operation and a stable key that includes every input affecting the result.
 - Call `load(params)` to reuse a loaded value and `refresh(params)` to revalidate. Concurrent loads and refreshes for the same key share one fetch.
 - Call `reload()` after a mutation or a server event invalidates the selected value. It starts a fresh read even when the previous one is pending. Call `clear()` when the owner releases the selection.
 - Render initial loading separately from a refresh of an already ready value. Show errors while preserving a previously loaded value on a failed refresh.
@@ -163,7 +163,7 @@ private details = new LoadSession<UserAccount, string>({
 ## Edit sessions
 
 - For a control that edits live state, update the owning manager or controller directly.
-- Extend `EditSession<Draft>` from `@flexent/stack-frontend` when a form holds a draft that can be applied or discarded. Give each independently editable form its own session.
+- Extend `EditSession<Draft>` from `@flexent/stack-vue` when a form holds a draft that can be applied or discarded. Give each independently editable form its own session.
 - Supply a stable key to `open(key, initial)`. Use a key such as `'new-account'` for a create form or the account ID for an existing account. Opening the same key resumes its draft.
 - Implement `copyDraft` to detach every mutable field and `draftsEqual` to compare the editable values. Bind inputs to `draft`. Read `dirty` to decide whether to prompt before replacing or discarding work.
 - Use `close()` to hide the form and retain work. Use `clear()` to discard it. Use `reset(key, initial)` for a fresh draft, including a password dialog reopened for the same account.

@@ -81,7 +81,7 @@ export const createApp = ViteSSG(
 - Leave mounting and hydration to ViteSSG. Register only the managers this example uses.
 
 ```ts
-import { BaseApp } from '@flexent/stack-frontend';
+import { BaseApp } from '@flexent/stack-vue';
 
 export class App extends BaseApp {
 

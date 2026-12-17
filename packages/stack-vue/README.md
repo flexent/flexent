@@ -56,3 +56,22 @@ Inject with `dependency(this, X)`: Vite's esbuild doesn't emit the decorator met
 `BaseApp` registers `InputStateManager` and `NotificationManager` in its mesh. At startup it provides them to Vue as `inputStateManager` and `notificationManager`. The real Vue mount starts input for the root element’s window, including externally mounted ViteSSG apps. Unmounting releases the subscription and clears queued notifications and timers. Server rendering installs no window listeners.
 
 Use `mesh.service(NotificationManager, MyNotifications)` before `start()` to substitute an app-specific presenter. The default queue exposes `notifications`; `add({ message, level, id, timeout })` replaces a matching ID, `remove(id)` dismisses it, and `clear()` dismisses all. A zero timeout keeps a notification visible until dismissed. Use `NotificationManager<Message>` for translated or structured messages.
+
+## Loading and editing
+
+Use `LoadSession` for keyed reads. `load(params)` reuses a loaded value, `refresh(params)` revalidates it, and `reload()` starts a fresh read after a mutation.
+
+Extend `EditSession` for a form with a draft. Opening the same key resumes the draft. Use `close()` to hide it, `clear()` to discard it and `apply()` to validate and save it.
+
+## Reporting an action error
+
+Decorate an async method on a mesh-connected object. On failure it sends the message to the app’s `NotificationManager` and rethrows the original error. A caller such as `EditSession` can still retain its draft and offer a retry.
+
+```ts
+@handleError({ message: 'Could not save this account' })
+async saveAccount() {
+    await this.api.saveAccount(this.draft);
+}
+```
+
+Use `consume: true` on a terminal UI action returning `Promise<void>` when the notification completes error handling. Supply `mapError(error)` to select an app-specific message or translation key. Returning `undefined` uses the configured `message`. Routing and authentication recovery belong to the app.

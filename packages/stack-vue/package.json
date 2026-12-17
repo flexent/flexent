@@ -1,7 +1,7 @@
 {
     "name": "@flexent/stack-vue",
     "version": "2.34.1",
-    "description": "Vue basic setup",
+    "description": "Vue application stack with keyed loading and editing sessions",
     "author": "Boris Okunskiy",
     "license": "MIT",
     "type": "module",
