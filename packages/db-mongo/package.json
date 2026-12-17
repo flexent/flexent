@@ -1,6 +1,6 @@
 {
     "name": "@flexent/db-mongo",
-    "version": "2.34.0",
+    "version": "2.34.1",
     "description": "MongoDB client and database lifecycle for mesh-ioc",
     "author": "Boris Okunskiy",
     "license": "MIT",
