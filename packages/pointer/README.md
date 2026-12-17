@@ -31,7 +31,9 @@ pointer.get(object, '/foo/items/1/bar'); // 'two'
 // Otherwise it's a dot-delimited path
 pointer.get(object, 'foo.items.0'); // { bar: 'one' }
 
-// Set modifies the object, creating additional objects and arrays as needed
+// Set modifies the object, creating additional objects and arrays as needed.
+// A path component of `__proto__`, `constructor` or `prototype` throws, and
+// set follows only the object's own properties.
 const newObj = {}
 pointer.set(newObj, 'foo.items.0.bar', '123');
 // newObj is now { foo: { items: [{ bar: '123' }] } }

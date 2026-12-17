@@ -31,6 +31,7 @@ function deepGet(data: any, path: string[]): unknown {
 
 export function set(data: any, pointer: string, value: unknown) {
     const path = parsePath(pointer);
+    rejectForbiddenPath(path);
     deepApply(data, path, value);
 }
 
@@ -55,15 +56,37 @@ function escapeJsonPointer(str: string) {
     return str.replace(/~1/g, '/').replace(/~0/g, '~');
 }
 
+const FORBIDDEN_PATH_COMPONENTS = new Set([
+    '__proto__',
+    'constructor',
+    'prototype',
+]);
+
+/**
+ * `__proto__` writes through the prototype setter. `constructor` and `prototype`
+ * are the other components that reach a shared prototype. Reject the whole path
+ * before any assignment so a forbidden component cannot leave a partial update.
+ */
+function rejectForbiddenPath(path: string[]) {
+    for (const comp of path) {
+        if (FORBIDDEN_PATH_COMPONENTS.has(comp)) {
+            throw new Error(`Cannot set forbidden path component "${comp}"`);
+        }
+    }
+}
+
 function deepApply(data: Record<string, any>, path: string[], value: any): void {
     if (!path.length) {
         return;
     }
     const [comp, ...rest] = path;
     const isArray = Array.isArray(data);
+    // Inherited properties are shared. Follow own properties only so a path such
+    // as `toString.foo` creates a nested value instead of mutating the prototype.
+    const current = Object.hasOwn(data, comp) ? data[comp] : undefined;
     const val = path.length === 1 ?
         value :
-        data[comp] ?? (isArrayComp(rest[0]) ? [] : {});
+        current ?? (isArrayComp(rest[0]) ? [] : {});
     if (isArray && comp === '-') {
         data.push(val);
     } else {
