@@ -63,9 +63,10 @@ const FORBIDDEN_PATH_COMPONENTS = new Set([
 ]);
 
 /**
- * `__proto__` writes through the prototype setter. `constructor` and `prototype`
- * are the other components that reach a shared prototype. Reject the whole path
- * before any assignment so a forbidden component cannot leave a partial update.
+ * `__proto__` writes through the prototype setter, and `prototype` is an own
+ * property of every function. Reject the whole path before any assignment.
+ * Other keys are covered by walking own properties only and by refusing to
+ * write onto a function or a prototype object.
  */
 function rejectForbiddenPath(path: string[]) {
     for (const comp of path) {
@@ -75,10 +76,25 @@ function rejectForbiddenPath(path: string[]) {
     }
 }
 
+function rejectSharedTarget(data: unknown) {
+    if (typeof data === 'function' || isPrototypeObject(data)) {
+        throw new Error('Cannot set properties on a shared object');
+    }
+}
+
+function isPrototypeObject(data: unknown): boolean {
+    if (data == null || typeof data !== 'object') {
+        return false;
+    }
+    const ctor = data.constructor;
+    return typeof ctor === 'function' && ctor.prototype === data;
+}
+
 function deepApply(data: Record<string, any>, path: string[], value: any): void {
     if (!path.length) {
         return;
     }
+    rejectSharedTarget(data);
     const [comp, ...rest] = path;
     const isArray = Array.isArray(data);
     // Inherited properties are shared. Follow own properties only so a path such

@@ -125,6 +125,7 @@ describe('object', () => {
             }
             Reflect.deleteProperty(Object.prototype.toString, 'foo');
             Reflect.deleteProperty(Array.prototype.map, 'foo');
+            Reflect.deleteProperty(Array.prototype.push, 'polluted');
         });
 
         it('rejects forbidden components before writing', () => {
@@ -178,6 +179,69 @@ describe('object', () => {
             assert.equal(list[0], 1);
             const ownMap = Object.hasOwn(list, 'map') ? Reflect.get(list, 'map') : undefined;
             assert.deepStrictEqual(ownMap, { foo: 'yes' });
+        });
+
+        it('rejects an own reference to a shared prototype or function', () => {
+            class Box {}
+            function Widget() {}
+            const targets = [
+                { root: Object.prototype },
+                { root: Array.prototype },
+                { root: Box.prototype },
+                { root: Array.prototype.push },
+                { root: Widget },
+            ];
+            for (const obj of targets) {
+                const root = obj.root;
+                assert.throws(
+                    () => set(obj, 'root.polluted', 'yes'),
+                    /Cannot set properties on a shared object/,
+                );
+                assert.equal(obj.root, root);
+            }
+            assert.equal(Object.hasOwn(Object.prototype, 'polluted'), false);
+            assert.equal(Object.hasOwn(Array.prototype, 'polluted'), false);
+            assert.equal(Object.hasOwn(Box.prototype, 'polluted'), false);
+            assert.equal(Object.hasOwn(Array.prototype.push, 'polluted'), false);
+            assert.equal(Object.hasOwn(Widget, 'polluted'), false);
+            assert.equal('polluted' in new Box(), false);
+        });
+
+        it('rejects a shared object passed as the target', () => {
+            function Widget() {}
+            assert.throws(
+                () => set(Object.prototype, 'polluted', 'yes'),
+                /Cannot set properties on a shared object/,
+            );
+            assert.throws(
+                () => set(Widget, 'label', 'yes'),
+                /Cannot set properties on a shared object/,
+            );
+            assert.equal(Object.hasOwn(Object.prototype, 'polluted'), false);
+            assert.equal(Object.hasOwn(Widget, 'label'), false);
+        });
+
+        it('replaces an own reference without modifying the shared object', () => {
+            const obj = { root: Object.prototype };
+            set(obj, 'root', { ok: true });
+            assert.deepStrictEqual(obj, { root: { ok: true } });
+            assert.equal(Object.hasOwn(Object.prototype, 'ok'), false);
+        });
+
+        it('updates a class instance and a null-prototype object', () => {
+            class Box {
+                title = 'old';
+            }
+            const box = new Box();
+            set(box, 'title', 'new');
+            set(box, 'meta.label', 'kit');
+            assert.equal(box.title, 'new');
+            assert.deepStrictEqual(get(box, 'meta'), { label: 'kit' });
+
+            const bag = Object.create(null);
+            set(bag, 'a.b', 1);
+            assert.equal(bag.a.b, 1);
+            assert.equal(Object.getPrototypeOf(bag), null);
         });
 
     });
