@@ -1,6 +1,6 @@
 {
     "name": "@flexent/protocomm-http",
-    "version": "2.34.1",
+    "version": "2.35.0",
     "description": "HTTP handler for protocomm RPC protocols",
     "author": "Boris Okunskiy",
     "license": "MIT",
@@ -16,10 +16,10 @@
         "test": "NODE_ENV=test node --test 'out/test/**/*.test.js'"
     },
     "peerDependencies": {
-        "@flexent/errors": "^2.34.1",
-        "@flexent/http-server": "^2.34.1",
-        "@flexent/logger": "^2.34.1",
-        "@flexent/protocomm": "^2.34.1",
+        "@flexent/errors": "^2.35.0",
+        "@flexent/http-server": "^2.35.0",
+        "@flexent/logger": "^2.35.0",
+        "@flexent/protocomm": "^2.35.0",
         "mesh-ioc": "^4.3.1",
         "nanoevent": "^1.0.0"
     }
